@@ -227,7 +227,9 @@
       await signInWithEmailAndPassword(auth, girisEposta(document.getElementById('login-user').value), document.getElementById('login-pass').value);
       location.reload(); // veriler yetkili oturumla yeniden yüklensin
     } catch (e) {
-      hataGoster(e.code === 'auth/too-many-requests' ? 'Çok fazla deneme. Biraz sonra tekrar deneyin.' : 'Kullanıcı adı veya şifre hatalı');
+      hataGoster(e.code === 'auth/too-many-requests' ? 'Çok fazla deneme. Biraz sonra tekrar deneyin.'
+        : ['auth/invalid-credential', 'auth/wrong-password', 'auth/user-not-found', 'auth/invalid-email'].includes(e.code) ? 'Kullanıcı adı veya şifre hatalı'
+        : 'Giriş yapılamadı (' + (e.code || 'bağlantı') + '). Sayfayı Ctrl+F5 ile yenileyip tekrar deneyin.');
     } finally { btn.disabled = false; }
   };
   window.adminCikis = () => signOut(auth).then(() => location.reload());
