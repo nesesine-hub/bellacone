@@ -382,7 +382,7 @@ function bahceCiz(k) {
       { a: 'sezonAdi', l: 'Sezon adı', t: 'metin', p: 'Bahar Bahçesi' },
       { a: 'tema', l: 'Sezon teması', t: 'secim', s: [['bahar', 'Bahar'], ['yaz', 'Yaz'], ['sonbahar', 'Sonbahar'], ['kis', 'Kış']] },
       { a: 'parselSayisi', l: 'Parsel sayısı', t: 'sayi', y: 'Yeni üyelerde geçerli.' },
-      { a: 'buyumeSuresiSaat', l: 'Büyüme süresi (saat)', t: 'sayi' },
+      { a: 'buyumeSuresiSaat', l: 'Büyüme süresi (saat, 0.5 = 30 dk)', t: 'sayi' },
       { a: 'gerekenSulama', l: 'Olgunlaşma için sulama sayısı', t: 'sayi' },
       { a: 'sulamaAraligiSaat', l: 'İki sulama arası (saat)', t: 'sayi' },
       { a: 'gunlukSulamaHakki', l: 'Günlük sulama hakkı', t: 'sayi' },

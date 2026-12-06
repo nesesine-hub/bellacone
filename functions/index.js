@@ -9,7 +9,15 @@ const { setGlobalOptions } = require('firebase-functions/v2');
 const admin = require('firebase-admin');
 const K = require('./kurallar');
 
-admin.initializeApp();
+// Veritabanı adresi açıkça verilir: Firebase yapılandırması eksik olsa bile (ör. emülatör)
+// fonksiyonlar istemcilerle aynı veritabanını kullanır.
+const firebaseYapi = JSON.parse(process.env.FIREBASE_CONFIG || '{}');
+const projeId = firebaseYapi.projectId || process.env.GCLOUD_PROJECT || 'bellacone-7ee34';
+// Emülatör FIREBASE_CONFIG'e eski biçimli (projeId.firebaseio.com) adres koyabiliyor; site ise -default-rtdb kullanıyor.
+const veritabaniUrl = (firebaseYapi.databaseURL || '').includes('-default-rtdb')
+  ? firebaseYapi.databaseURL
+  : `https://${projeId}-default-rtdb.firebaseio.com`;
+admin.initializeApp({ databaseURL: veritabaniUrl });
 setGlobalOptions({ region: 'europe-west1', maxInstances: 10 });
 
 const db = () => admin.database();
@@ -147,13 +155,13 @@ async function seviyeGuncelle(uid) {
 exports.uyeOl = onCall(async (req) => {
   const uid = girisGerekli(req);
   const d = req.data || {};
+  // Zaten üyeyse hiçbir şey değiştirme (tekrar çağrı bakiyeyi sıfırlamaz)
+  const mevcut = (await kok(`club/uyeler/${uid}`).get()).val();
+  if (mevcut) return { yeni: false };
   if (d.kvkkOnay !== true) throw hata('invalid-argument', 'Devam etmek için aydınlatma metnini onaylamalısın.');
   const ad = metin(d.ad, 60);
   if (ad.length < 2) throw hata('invalid-argument', 'Adını yazmalısın.');
   const dogumGunu = /^(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(d.dogumGunu || '') ? d.dogumGunu : null;
-
-  const mevcut = (await kok(`club/uyeler/${uid}`).get()).val();
-  if (mevcut) return { yeni: false };
 
   const a = await ayarlar();
   // Davet kodu kontrolü (kendi kendini davet etmek, kodu olmayan, limit aşmış davetçi engellenir)

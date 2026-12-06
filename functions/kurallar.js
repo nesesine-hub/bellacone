@@ -159,7 +159,7 @@ function agirlikliSec(secenekler, rastgele = Math.random) {
 // Bir parselin büyüme durumu
 function parselDurumu(parsel, bahce, simdi = Date.now()) {
   if (!parsel || parsel.durum !== 'ekili') return { asama: 'bos', ilerleme: 0, olgun: false, sulanabilir: false };
-  const sure = Math.max(1, sayi(bahce.buyumeSuresiSaat, 24)) * 3600e3;
+  const sure = Math.max(1 / 60, sayi(bahce.buyumeSuresiSaat, 24)) * 3600e3; // en az 1 dakika
   const gereken = Math.max(0, sayi(bahce.gerekenSulama, 3));
   const sulama = sayi(parsel.sulama);
   const zamanOrani = Math.min(1, (simdi - sayi(parsel.ekim)) / sure);

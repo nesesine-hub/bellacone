@@ -20,6 +20,12 @@ const bugun = () => ISTANBUL_GUN.format(new Date());
 const sayi = (v, d = 0) => (Number.isFinite(Number(v)) ? Number(v) : d);
 const bicim = (n) => new Intl.NumberFormat('tr-TR').format(Math.floor(sayi(n)));
 const tarih = (t) => new Date(t).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' });
+// Saat cinsinden süreyi okunur yazar: 0.5 → "30 dakika", 1.5 → "1 saat 30 dakika", 48 → "2 gün"
+const sureMetni = (saat) => {
+  const dk = Math.max(1, Math.round(saat * 60));
+  const gun = Math.floor(dk / 1440), s = Math.floor((dk % 1440) / 60), d = dk % 60;
+  return [gun && `${gun} gün`, s && `${s} saat`, d && `${d} dakika`].filter(Boolean).join(' ');
+};
 const saatTarih = (t) => new Date(t).toLocaleString('tr-TR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 
 // ---------------- Yardımcı arayüz ----------------
@@ -339,7 +345,7 @@ document.addEventListener('click', (e) => {
 function parselDurumu(p) {
   const b = A().bahce || {};
   if (!p || p.durum !== 'ekili') return { asama: 'bos', ilerleme: 0, olgun: false, sulanabilir: false };
-  const sure = Math.max(1, sayi(b.buyumeSuresiSaat, 24)) * 3600e3;
+  const sure = Math.max(1 / 60, sayi(b.buyumeSuresiSaat, 24)) * 3600e3;
   const gereken = Math.max(0, sayi(b.gerekenSulama, 3));
   const zamanOrani = Math.min(1, (Date.now() - sayi(p.ekim)) / sure);
   const suOrani = gereken === 0 ? 1 : Math.min(1, sayi(p.sulama) / gereken);
@@ -405,8 +411,9 @@ function bahceCiz() {
   }
   $('#parseller').innerHTML = html;
   parselPaneliCiz();
-  $('#bahce-kurallar').innerHTML = `<b>Nasıl oynanır?</b> Tohumu ek, bitkini <b>${sayi(b.gerekenSulama, 3)} kez</b> sula (her sulama arasında en az ${sayi(b.sulamaAraligiSaat, 4)} saat).
-    Yaklaşık <b>${sayi(b.buyumeSuresiSaat, 24)} saat</b> sonra çileklerin olgunlaşır; her hasat <b>${sayi(b.hasatPuani, 60)} oyun puanı</b>.
+  const aralikMetni = sayi(b.sulamaAraligiSaat, 4) > 0 ? ` (her sulama arasında en az ${sureMetni(sayi(b.sulamaAraligiSaat, 4))})` : '';
+  $('#bahce-kurallar').innerHTML = `<b>Nasıl oynanır?</b> Tohumu ek, bitkini <b>${sayi(b.gerekenSulama, 3)} kez</b> sula${aralikMetni}.
+    Yaklaşık <b>${sureMetni(Math.max(1 / 60, sayi(b.buyumeSuresiSaat, 24)))}</b> sonra çileklerin olgunlaşır; her hasat <b>${sayi(b.hasatPuani, 60)} oyun puanı</b>.
     Her alışverişinde <b>${sayi(b.alisverisBasinaTohum, 1)} tohum</b> kazanırsın. Günlük sulama hakkın: ${sayi(b.gunlukSulamaHakki, 6)}.`;
 }
 
