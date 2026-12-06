@@ -1,0 +1,125 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+
+    "roller": {
+      "$uid": {
+        ".read": "auth != null && (auth.uid === $uid || root.child('roller').child(auth.uid).val() === 'admin')"
+      }
+    },
+
+    "menu": {
+      ".read": true,
+      ".write": "auth != null && root.child('roller').child(auth.uid).val() === 'admin'"
+    },
+    "ayarlar": {
+      ".read": true,
+      ".write": "auth != null && root.child('roller').child(auth.uid).val() === 'admin'"
+    },
+    "stok": {
+      ".read": "auth != null && root.child('roller').child(auth.uid).exists()",
+      ".write": "auth != null && root.child('roller').child(auth.uid).exists()"
+    },
+
+    "siparisler": {
+      ".read": true,
+      "$id": {
+        ".write": "(auth != null && root.child('roller').child(auth.uid).exists()) || (!data.exists() && newData.exists())"
+      }
+    },
+    "online_siparisler": {
+      ".indexOn": ["siparisNo"],
+      ".read": "(auth != null && root.child('roller').child(auth.uid).exists()) || (query.orderByChild === 'siparisNo' && query.equalTo != null && query.limitToFirst <= 1)",
+      "$id": {
+        ".write": "(auth != null && root.child('roller').child(auth.uid).exists()) || (!data.exists() && newData.exists())"
+      }
+    },
+    "gecmis": {
+      ".read": "auth != null && root.child('roller').child(auth.uid).exists()",
+      ".write": "auth != null && root.child('roller').child(auth.uid).exists()"
+    },
+    "islem_gecmisi": {
+      ".read": "auth != null && root.child('roller').child(auth.uid).exists()",
+      ".write": "auth != null && root.child('roller').child(auth.uid).exists()"
+    },
+    "masa_notlari": {
+      ".read": "auth != null && root.child('roller').child(auth.uid).exists()",
+      ".write": "auth != null && root.child('roller').child(auth.uid).exists()"
+    },
+
+    "club": {
+      "ayarlar": {
+        ".read": true,
+        ".write": "auth != null && root.child('roller').child(auth.uid).val() === 'admin'"
+      },
+      "oduller": {
+        ".read": true,
+        ".write": "auth != null && root.child('roller').child(auth.uid).val() === 'admin'"
+      },
+      "kampanyalar": {
+        ".read": true,
+        ".write": "auth != null && root.child('roller').child(auth.uid).val() === 'admin'"
+      },
+
+      "uyeler": {
+        ".read": "auth != null && root.child('roller').child(auth.uid).val() === 'admin'",
+        "$uid": {
+          ".read": "auth != null && auth.uid === $uid",
+          "bildirimTercihleri": {
+            ".write": "auth != null && auth.uid === $uid",
+            "$tur": { ".validate": "newData.isBoolean()" }
+          }
+        }
+      },
+      "bahceler": {
+        "$uid": { ".read": "auth != null && auth.uid === $uid" }
+      },
+      "gunluk": {
+        "$uid": { ".read": "auth != null && auth.uid === $uid" }
+      },
+      "hareketler": {
+        ".read": "auth != null && root.child('roller').child(auth.uid).val() === 'admin'",
+        "$uid": { ".read": "auth != null && auth.uid === $uid" }
+      },
+      "kuponlar": {
+        ".read": "auth != null && root.child('roller').child(auth.uid).val() === 'admin'",
+        "$uid": { ".read": "auth != null && auth.uid === $uid" }
+      },
+      "bildirimler": {
+        "$uid": {
+          ".read": "auth != null && auth.uid === $uid",
+          "$id": {
+            "okundu": {
+              ".write": "auth != null && auth.uid === $uid",
+              ".validate": "newData.isBoolean()"
+            }
+          }
+        }
+      },
+      "istatistik": {
+        ".read": "auth != null && root.child('roller').child(auth.uid).val() === 'admin'"
+      },
+      "islemLog": {
+        ".read": "auth != null && root.child('roller').child(auth.uid).val() === 'admin'",
+        ".indexOn": ["zaman"]
+      },
+      "personel": {
+        ".read": "auth != null && root.child('roller').child(auth.uid).val() === 'admin'"
+      },
+      "aktiflik": {
+        ".read": "auth != null && root.child('roller').child(auth.uid).val() === 'admin'"
+      },
+      "alisverisler": {
+        ".read": "auth != null && root.child('roller').child(auth.uid).val() === 'admin'",
+        ".indexOn": ["zaman"]
+      },
+      "odulStok": {
+        ".read": "auth != null && root.child('roller').child(auth.uid).val() === 'admin'"
+      },
+      "kampanyaKullanim": {
+        ".read": "auth != null && root.child('roller').child(auth.uid).val() === 'admin'"
+      }
+    }
+  }
+}

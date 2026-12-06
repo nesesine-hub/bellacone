@@ -198,38 +198,57 @@
   <div class="login-box">
     <div class="login-logo">Bellacone</div>
     <div class="login-sub">Admin Paneli — Giriş Yap</div>
-    <label class="login-label">Kullanıcı Adı</label>
-    <input class="login-input" id="login-user" type="text" placeholder="bellacone" />
+    <label class="login-label">E-posta</label>
+    <input class="login-input" id="login-user" type="email" autocomplete="username" placeholder="ornek@bellacone.com.tr" />
     <label class="login-label">Şifre</label>
-    <input class="login-input" id="login-pass" type="password" placeholder="••••••••" />
-    <button class="login-btn" onclick="doLogin()">Giriş Yap</button>
-    <div class="login-error" id="login-error">Kullanıcı adı veya şifre hatalı</div>
+    <input class="login-input" id="login-pass" type="password" autocomplete="current-password" placeholder="••••••••" />
+    <button class="login-btn" id="login-btn" onclick="doLogin()">Giriş Yap</button>
+    <div class="login-error" id="login-error">E-posta veya şifre hatalı</div>
   </div>
 </div>
 
-<script>
-  function doLogin() {
-    const user = document.getElementById('login-user').value.trim();
-    const pass = document.getElementById('login-pass').value;
-    if (user === 'bellacone' && pass === 'bilmiyorum!?') {
-      document.getElementById('login-screen').style.display = 'none';
+<script type="module">
+  // Gerçek giriş: Firebase Authentication + yalnızca "admin" yetkisi olan hesaplar.
+  // Veritabanı kuralları da yetkisiz yazmayı reddeder; bu ekran yalnızca kapı değildir.
+  import { auth, db } from './club/firebase.js';
+  import { signInWithEmailAndPassword, onAuthStateChanged, signOut } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js';
+  import { ref, get } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js';
+
+  const ekran = document.getElementById('login-screen');
+  const hata = document.getElementById('login-error');
+  const hataGoster = (m) => { hata.textContent = m; hata.style.display = 'block'; };
+
+  window.doLogin = async function () {
+    hata.style.display = 'none';
+    const btn = document.getElementById('login-btn');
+    btn.disabled = true;
+    try {
+      await signInWithEmailAndPassword(auth, document.getElementById('login-user').value.trim(), document.getElementById('login-pass').value);
+      location.reload(); // veriler yetkili oturumla yeniden yüklensin
+    } catch (e) {
+      hataGoster(e.code === 'auth/too-many-requests' ? 'Çok fazla deneme. Biraz sonra tekrar deneyin.' : 'E-posta veya şifre hatalı');
+    } finally { btn.disabled = false; }
+  };
+  window.adminCikis = () => signOut(auth).then(() => location.reload());
+  document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && ekran.style.display !== 'none') window.doLogin(); });
+
+  onAuthStateChanged(auth, async (k) => {
+    if (!k) { ekran.style.display = 'flex'; document.getElementById('main-app').style.display = 'none'; return; }
+    const rol = (await get(ref(db, 'roller/' + k.uid)).catch(() => null))?.val();
+    if (rol === 'admin') {
+      ekran.style.display = 'none';
       document.getElementById('main-app').style.display = 'block';
-      sessionStorage.setItem('giris', '1');
     } else {
-      document.getElementById('login-error').style.display = 'block';
+      hataGoster('Bu hesabın yönetici yetkisi yok.');
+      await signOut(auth);
     }
-  }
-  document.addEventListener('keydown', e => { if (e.key === 'Enter') doLogin(); });
-  if (sessionStorage.getItem('giris') === '1') {
-    document.getElementById('login-screen').style.display = 'none';
-    setTimeout(() => { document.getElementById('main-app').style.display = 'block'; }, 0);
-  }
+  });
 </script>
 
 <div class="main-app" id="main-app">
 <div class="header">
   <h1>Admin Paneli — Bellacone</h1>
-  <span class="header-badge">Yönetim</span>
+  <span style="display:flex;gap:8px;align-items:center"><span class="header-badge">Yönetim</span><button class="header-badge" style="border:none;color:#fff;cursor:pointer;font-family:inherit" onclick="adminCikis()">Çıkış</button></span>
 </div>
 
 <div class="tabs">
@@ -239,8 +258,12 @@
   <button class="tab" onclick="switchTab('stok', this)">Stok</button>
   <button class="tab" onclick="switchTab('foto', this)">Fotoğraflar</button>
   <button class="tab" onclick="switchTab('qr', this)">QR Kodlar</button>
+  <button class="tab" onclick="switchTab('club', this)">🍓 Bella Club</button>
   <button class="tab" onclick="switchTab('ayarlar', this)">Ayarlar</button>
 </div>
+
+<!-- BELLA CLUB PANELİ (içerik admin-club.js tarafından oluşturulur) -->
+<div class="panel" id="panel-club"></div>
 
 <!-- AYARLAR PANELİ -->
 <div class="panel" id="panel-ayarlar">
@@ -557,21 +580,9 @@
 <div class="toast" id="toast"></div>
 
 <script type="module">
-  import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js';
-  import { getDatabase, ref, push, set, remove, onValue, get } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js';
-
-  const firebaseConfig = {
-    apiKey: "AIzaSyC18gKyPhFWEWH_244nDLOW0nQE2QgS6kA",
-    authDomain: "bellacone-7ee34.firebaseapp.com",
-    databaseURL: "https://bellacone-7ee34-default-rtdb.firebaseio.com",
-    projectId: "bellacone-7ee34",
-    storageBucket: "bellacone-7ee34.firebasestorage.app",
-    messagingSenderId: "41187589256",
-    appId: "1:41187589256:web:75e6f2f3c3360c9a3bf33d"
-  };
-
-  const app = initializeApp(firebaseConfig);
-  const db = getDatabase(app);
+  import { ref, push, set, remove, onValue, get } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js';
+  // Ortak Firebase bağlantısı (giriş oturumu Bella Club ile paylaşılır)
+  import { app, db } from './club/firebase.js';
 
   // ===== ÜRÜN GÖRSELİ SENKRONİZASYONU =====
   // Ürünler iki ayrı Firebase yolunda tutuluyor:
@@ -1762,6 +1773,7 @@
     document.getElementById('panel-' + tab).classList.add('active');
     el.classList.add('active');
     if (tab === 'stok') stokKategorileriDoldur();
+    if (tab === 'club') window.bellaClubAc?.();
     if (tab === 'lezzetler') {
       lzGo('kategoriler');
       lzRenderKategoriler();
@@ -1932,5 +1944,6 @@
 </div>
 
 <input type="file" id="global-foto-picker" accept="image/*" style="display:none">
+<script type="module" src="admin-club.js"></script>
 </body>
 </html>

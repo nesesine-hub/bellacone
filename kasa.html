@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bella Club Kasa — Bellacone</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#f7dfe4">
+<link rel="icon" href="club/ikon-192.png" type="image/png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="club/style.css">
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<style>
+  .kasa { max-width: 720px; margin: 0 auto; padding: 0 16px 40px; }
+  .tarayici { border-radius: 22px; overflow: hidden; background: #2b1a20; min-height: 260px; position: relative; }
+  .tarayici video { width: 100% !important; display: block; }
+  #okuyucu { width: 100%; }
+  .elle { display: flex; gap: 8px; margin-top: 10px; }
+  .elle .girdi { flex: 1; text-transform: uppercase; }
+  .urun-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+  .urun { background: #fff; border-radius: 18px; padding: 12px; box-shadow: var(--golge-kucuk); border: 2px solid transparent; transition: border .15s; }
+  .urun.secili { border-color: var(--pembe); background: #fff7fa; }
+  .urun strong { display: block; font-size: 15px; }
+  .urun .p { font-size: 12px; color: var(--altin); font-weight: 700; }
+  .sayac { display: flex; align-items: center; justify-content: space-between; margin-top: 10px; }
+  .sayac button { width: 40px; height: 40px; border-radius: 12px; border: none; background: var(--pudra); font-size: 22px; font-weight: 700; color: var(--pembe-koyu); }
+  .sayac b { font-size: 20px; min-width: 30px; text-align: center; }
+  .ozet { position: sticky; bottom: 12px; margin-top: 14px; display: flex; align-items: center; justify-content: space-between; gap: 12px; background: var(--metin); color: #fff; border-radius: 22px; padding: 14px 16px; box-shadow: 0 14px 30px -12px rgba(0,0,0,.5); }
+  .ozet .t { font-size: 13px; opacity: .8; }
+  .ozet .p { font-family: var(--baslik); font-size: 30px; font-weight: 700; line-height: 1; }
+  .uye-kart { display: flex; gap: 14px; align-items: center; }
+  .uye-kart .avatar { flex: 0 0 auto; }
+  .dg { background: linear-gradient(135deg, #fff4d6, #ffe0ec); border-radius: 14px; padding: 10px 12px; font-weight: 600; margin-top: 10px; }
+  .k-satir { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--cizgi); }
+  .k-satir:last-child { border-bottom: none; }
+  .k-satir div { flex: 1; }
+  .k-satir small { display: block; color: var(--soluk); font-size: 12px; }
+</style>
+</head>
+<body>
+
+<!-- Giriş -->
+<section class="giris gizli" id="giris">
+  <div class="giris-logo"><img src="club/ikon-192.png" alt=""><h1>Bella Club Kasa</h1><p>Personel girişi</p></div>
+  <div class="kart">
+    <div class="alan"><label for="e">E-posta</label><input class="girdi" id="e" type="email" autocomplete="username"></div>
+    <div class="alan"><label for="s">Şifre</label><input class="girdi" id="s" type="password" autocomplete="current-password"></div>
+    <div class="hata" id="giris-hata"></div>
+    <button class="btn tam" id="giris-btn">Giriş yap</button>
+  </div>
+</section>
+
+<div class="kasa gizli" id="kasa">
+  <header class="ust-bar">
+    <div class="logo"><img src="club/ikon-192.png" alt=""><div class="logo-yazi">Kasa<small>Bella Club</small></div></div>
+    <button class="btn kucuk ikincil" id="cikis">Çıkış</button>
+  </header>
+
+  <!-- 1. Okut -->
+  <section id="adim-okut">
+    <h2 class="bolum" style="margin-top:6px">Müşterinin QR kodunu okut</h2>
+    <p class="alt-yazi" style="margin-top:-4px">Üyelik kartı → puan yükleme. Kupon QR'ı → kupon kullanımı.</p>
+    <div class="tarayici"><div id="okuyucu"></div></div>
+    <div class="elle"><input class="girdi" id="elle-kod" placeholder="Kupon kodu (ör. K7M2QXA9)"><button class="btn" id="elle-btn">Bul</button></div>
+  </section>
+
+  <!-- 2. Üye -->
+  <section id="adim-uye" class="gizli">
+    <div class="kart" style="margin-top:8px">
+      <div class="uye-kart"><div class="avatar" id="u-avatar">B</div>
+        <div style="flex:1"><div style="font-family:var(--baslik);font-size:26px;font-weight:600" id="u-ad"></div><span class="seviye-rozet" id="u-seviye"></span></div>
+        <button class="btn kucuk ikincil" id="yeni-musteri">Yeni müşteri</button></div>
+      <div class="bakiyeler"><div class="bakiye" style="background:var(--krem)"><div class="etiket">Alışveriş puanı</div><div class="deger" id="u-alisveris">0</div></div>
+        <div class="bakiye" style="background:var(--krem)"><div class="etiket">Oyun puanı</div><div class="deger" id="u-oyun">0</div></div></div>
+      <div id="u-dg"></div>
+    </div>
+
+    <h2 class="bolum">Alınan ürünler</h2>
+    <div class="urun-grid" id="urunler"></div>
+    <div class="alan" style="margin-top:12px;max-width:260px"><label for="tutar">Fiş tutarı (₺, isteğe bağlı)</label><input class="girdi" id="tutar" type="number" min="0" inputmode="decimal" placeholder="0"></div>
+    <div class="ozet"><div><div class="t" id="ozet-yazi">Ürün seçin</div><div class="p" id="ozet-puan">0 puan</div></div><button class="btn" id="yukle" disabled>Puanı yükle</button></div>
+
+    <h2 class="bolum">Aktif kuponları</h2>
+    <div class="kart" id="u-kuponlar"></div>
+    <h2 class="bolum" id="u-sayac-baslik">Sadakat kartları</h2>
+    <div class="kart" id="u-sayaclar"></div>
+  </section>
+</div>
+
+<div class="modal" id="modal" role="dialog" aria-modal="true"><div class="modal-ic"><div class="modal-ust"><h3 id="modal-baslik"></h3><button class="kapat" id="modal-kapat" aria-label="Kapat">×</button></div><div id="modal-govde"></div></div></div>
+<div class="toast" id="toast"></div>
+
+<script type="module">
+import { auth, db, cagir, guvenliMetin as g } from './club/firebase.js';
+import { signInWithEmailAndPassword, onAuthStateChanged, signOut } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js';
+import { ref, get, onValue } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js';
+
+const $ = (s) => document.querySelector(s);
+const sayi = (v, d = 0) => (Number.isFinite(Number(v)) ? Number(v) : d);
+const bicim = (n) => new Intl.NumberFormat('tr-TR').format(Math.floor(sayi(n)));
+const tarih = (t) => new Date(t).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' });
+
+const D = { ayarlar: {}, uye: null, qr: null, sepet: {}, istekId: null, okuyucu: null, mesgul: false };
+
+let tz;
+function toast(m, tur = '') { const t = $('#toast'); t.textContent = m; t.className = 'toast goster ' + tur; clearTimeout(tz); tz = setTimeout(() => (t.className = 'toast'), 3500); }
+function modalAc(b, h) { $('#modal-baslik').textContent = b; $('#modal-govde').innerHTML = h; $('#modal').classList.add('acik'); return $('#modal-govde'); }
+function modalKapat() { $('#modal').classList.remove('acik'); $('#modal-govde').innerHTML = ''; okuyucuBaslat(); }
+$('#modal-kapat').onclick = modalKapat;
+
+// ---- Giriş ----
+$('#giris-btn').onclick = async () => {
+  $('#giris-hata').textContent = '';
+  try { await signInWithEmailAndPassword(auth, $('#e').value.trim(), $('#s').value); }
+  catch (e) { $('#giris-hata').textContent = e.code === 'auth/too-many-requests' ? 'Çok fazla deneme, biraz bekleyin.' : 'E-posta veya şifre hatalı.'; }
+};
+$('#s').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('#giris-btn').click(); });
+$('#cikis').onclick = () => signOut(auth);
+
+onAuthStateChanged(auth, async (k) => {
+  if (!k) { okuyucuDurdur(); $('#giris').classList.remove('gizli'); $('#kasa').classList.add('gizli'); return; }
+  const rol = (await get(ref(db, 'roller/' + k.uid)).catch(() => null))?.val();
+  if (rol !== 'admin' && rol !== 'personel') { $('#giris-hata').textContent = 'Bu hesabın kasa yetkisi yok.'; await signOut(auth); return; }
+  $('#giris').classList.add('gizli');
+  $('#kasa').classList.remove('gizli');
+  onValue(ref(db, 'club/ayarlar'), (s) => { D.ayarlar = s.val() || {}; if (D.uye) urunleriCiz(); });
+  okuyucuBaslat();
+});
+
+// ---- QR okuyucu ----
+async function okuyucuBaslat() {
+  if (!$('#adim-okut') || $('#adim-okut').classList.contains('gizli') || D.okuyucu || !window.Html5Qrcode) return;
+  try {
+    D.okuyucu = new Html5Qrcode('okuyucu', { verbose: false });
+    await D.okuyucu.start({ facingMode: 'environment' }, { fps: 10, qrbox: { width: 230, height: 230 } }, (metin) => kodOkundu(metin), () => {});
+  } catch (_) {
+    D.okuyucu = null;
+    $('#okuyucu').innerHTML = '<div style="color:#fff;padding:40px 20px;text-align:center;font-size:14px">Kamera açılamadı. Tarayıcıya kamera izni verin veya kupon kodunu aşağıya yazın.</div>';
+  }
+}
+async function okuyucuDurdur() {
+  if (!D.okuyucu) return;
+  try { await D.okuyucu.stop(); D.okuyucu.clear(); } catch (_) { /* zaten durmuş */ }
+  D.okuyucu = null;
+}
+
+async function kodOkundu(metin) {
+  if (D.mesgul) return;
+  D.mesgul = true;
+  if (navigator.vibrate) navigator.vibrate(60);
+  await okuyucuDurdur();
+  try {
+    const m = String(metin).trim();
+    if (m.startsWith('BCK:') || /^[A-Z2-9]{8}$/.test(m.toUpperCase())) await kuponAc(m.replace(/^BCK:/, '').toUpperCase());
+    else if (m.startsWith('BC:')) await uyeAc(m);
+    else { toast('Bu bir Bella Club kodu değil.', 'hata'); okuyucuBaslat(); }
+  } catch (e) { toast(e.message, 'hata'); okuyucuBaslat(); }
+  finally { D.mesgul = false; }
+}
+$('#elle-btn').onclick = () => { const v = $('#elle-kod').value.trim(); if (v) kodOkundu(v); };
+
+// ---- Üye ve alışveriş ----
+async function uyeAc(qr) {
+  const u = await cagir('uyeBul', { qr });
+  D.uye = u; D.qr = qr; D.sepet = {}; D.istekId = crypto.randomUUID();
+  $('#adim-okut').classList.add('gizli');
+  $('#adim-uye').classList.remove('gizli');
+  $('#tutar').value = '';
+  uyeCiz();
+  urunleriCiz();
+  scrollTo({ top: 0 });
+}
+
+function uyeCiz() {
+  const u = D.uye;
+  $('#u-avatar').textContent = (u.ad || 'B')[0].toUpperCase();
+  $('#u-ad').textContent = u.ad;
+  $('#u-seviye').textContent = '✦ ' + u.seviyeAdi;
+  $('#u-seviye').className = 'seviye-rozet ' + u.seviye;
+  $('#u-alisveris').textContent = bicim(u.alisverisPuani);
+  $('#u-oyun').textContent = bicim(u.oyunPuani);
+  $('#u-dg').innerHTML = u.dogumGunuBugun ? '<div class="dg">🎂 Bugün müşterinin doğum günü! Doğum günü kuponu varsa aşağıda görünür.</div>' : '';
+  $('#u-kuponlar').innerHTML = u.kuponlar.length ? u.kuponlar.map((k) => `<div class="k-satir"><div><b>${g(k.isim)}</b><small>${g(k.kod)} · son gün ${tarih(k.sonKullanma)}${k.kosullar ? ' · ' + g(k.kosullar) : ''}</small></div><button class="btn kucuk" data-kupon="${g(k.kod)}">Kullan</button></div>`).join('') : '<div class="alt-yazi">Aktif kupon yok.</div>';
+  $('#u-sayac-baslik').classList.toggle('gizli', !u.sayaclar.length);
+  $('#u-sayaclar').classList.toggle('gizli', !u.sayaclar.length);
+  $('#u-sayaclar').innerHTML = u.sayaclar.map((s) => `<div class="k-satir"><div><b>${g(s.baslik)}</b><small>${s.mevcut} / ${s.gereken}</small><div class="ilerleme" style="margin-top:6px"><i style="width:${(s.mevcut / Math.max(1, s.gereken)) * 100}%"></i></div></div></div>`).join('');
+}
+
+function carpan() { return sayi(D.ayarlar.seviyeler?.[D.uye?.seviye]?.puanCarpani, 1) || 1; }
+
+function urunleriCiz() {
+  const urunler = Object.entries(D.ayarlar.urunPuanlari || {}).filter(([, u]) => u.aktif !== false).sort((a, b) => sayi(a[1].sira, 99) - sayi(b[1].sira, 99));
+  $('#urunler').innerHTML = urunler.map(([id, u]) => `<div class="urun ${D.sepet[id] ? 'secili' : ''}"><strong>${g(u.isim)}</strong><span class="p">${bicim(u.puan)} puan</span>
+    <div class="sayac"><button data-azalt="${g(id)}" aria-label="Azalt">−</button><b>${D.sepet[id] || 0}</b><button data-arttir="${g(id)}" aria-label="Arttır">+</button></div></div>`).join('') || '<div class="alt-yazi">Ürün puanları admin panelinden tanımlanmalı.</div>';
+  ozet();
+}
+
+function ozet() {
+  const up = D.ayarlar.urunPuanlari || {};
+  let ham = 0, adet = 0;
+  for (const [id, n] of Object.entries(D.sepet)) { ham += sayi(up[id]?.puan) * n; adet += n; }
+  ham += Math.floor(Math.max(0, sayi($('#tutar').value)) * Math.max(0, sayi(D.ayarlar.genel?.harcamaPuanOrani)));
+  const toplam = Math.floor(ham * carpan());
+  $('#ozet-puan').textContent = `${bicim(toplam)} puan`;
+  $('#ozet-yazi').textContent = adet ? `${adet} ürün${carpan() > 1 ? ` · ${D.uye.seviyeAdi} ×${carpan()}` : ''}` : 'Ürün seçin';
+  $('#yukle').disabled = !(adet > 0 || sayi($('#tutar').value) > 0);
+}
+$('#tutar').oninput = ozet;
+
+document.addEventListener('click', (e) => {
+  const a = e.target.closest('[data-arttir]'), z = e.target.closest('[data-azalt]');
+  if (a) { D.sepet[a.dataset.arttir] = Math.min(50, (D.sepet[a.dataset.arttir] || 0) + 1); urunleriCiz(); }
+  if (z) { const id = z.dataset.azalt; D.sepet[id] = Math.max(0, (D.sepet[id] || 0) - 1); if (!D.sepet[id]) delete D.sepet[id]; urunleriCiz(); }
+  const k = e.target.closest('[data-kupon]');
+  if (k) kuponAc(k.dataset.kupon);
+});
+
+$('#yukle').onclick = async () => {
+  const btn = $('#yukle');
+  btn.disabled = true;
+  try {
+    const r = await cagir('alisverisEkle', {
+      qr: D.qr, istekId: D.istekId, tutar: sayi($('#tutar').value),
+      kalemler: Object.entries(D.sepet).map(([urunId, adet]) => ({ urunId, adet })),
+    });
+    const ek = r.kazanimlar?.length ? `<p class="alt-yazi" style="text-align:center">${r.kazanimlar.map(g).join(' · ')}</p>` : '';
+    const govde = modalAc('Puan yüklendi ✓', `<div class="sonuc"><div class="buyuk-emo">🍓</div><h4>+${bicim(r.puan)} puan</h4><p>${g(D.uye.ad)} hesabına eklendi.${r.seviye ? ' Seviye: ' + g(r.seviye) : ''}</p></div>${ek}<button class="btn tam" id="tamam">Yeni müşteri</button>`);
+    govde.querySelector('#tamam').onclick = () => { sifirla(); modalKapat(); };
+  } catch (e) {
+    toast(e.message, 'hata');
+    btn.disabled = false;
+  }
+};
+
+function sifirla() {
+  D.uye = null; D.qr = null; D.sepet = {}; D.istekId = null;
+  $('#adim-uye').classList.add('gizli');
+  $('#adim-okut').classList.remove('gizli');
+  $('#elle-kod').value = '';
+  okuyucuBaslat();
+}
+$('#yeni-musteri').onclick = sifirla;
+
+// ---- Kupon ----
+async function kuponAc(kod) {
+  await okuyucuDurdur();
+  const k = await cagir('kuponBilgi', { kod });
+  const DURUM = { aktif: '✅ Geçerli', kullanildi: '⛔ Daha önce kullanılmış', suresi_doldu: '⌛ Süresi dolmuş' };
+  const govde = modalAc('Kupon', `
+    <div class="sonuc"><div class="buyuk-emo">🎟️</div><h4>${g(k.isim)}</h4><p>${g(k.uyeAd)} · <b>${DURUM[k.durum] || k.durum}</b></p></div>
+    ${k.aciklama ? `<p style="text-align:center">${g(k.aciklama)}</p>` : ''}
+    ${k.kosullar ? `<div class="kurallar">${g(k.kosullar)}</div>` : ''}
+    <p class="alt-yazi" style="text-align:center">Kod: <b>${g(k.kod)}</b> · Son kullanma: ${tarih(k.sonKullanma)}</p>
+    ${k.durum === 'aktif' ? '<button class="btn tam" id="kullan">Kuponu kullan (ürünü teslim et)</button>' : '<button class="btn tam ikincil" id="kapat2">Kapat</button>'}`);
+  const kb = govde.querySelector('#kullan');
+  if (kb) kb.onclick = async () => {
+    kb.disabled = true;
+    try {
+      await cagir('kuponKullan', { kod: k.kod });
+      govde.innerHTML = `<div class="sonuc"><div class="buyuk-emo">✅</div><h4>Kupon kullanıldı</h4><p>${g(k.isim)} — afiyet olsun!</p></div><button class="btn tam" id="kapat3">Tamam</button>`;
+      govde.querySelector('#kapat3').onclick = async () => {
+        modalKapat();
+        if (D.qr) { try { D.uye = await cagir('uyeBul', { qr: D.qr }); uyeCiz(); } catch (_) { /* yoksay */ } }
+      };
+    } catch (e) { toast(e.message, 'hata'); kb.disabled = false; }
+  };
+  const kp = govde.querySelector('#kapat2');
+  if (kp) kp.onclick = modalKapat;
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,17 @@
+{
+  "name": "bella-club-functions",
+  "private": true,
+  "description": "Bella Club sunucu fonksiyonları (puan, bahçe, oyun, kupon doğrulama)",
+  "main": "index.js",
+  "engines": {
+    "node": "22"
+  },
+  "scripts": {
+    "test": "node --test test/",
+    "deploy": "firebase deploy --only functions,database"
+  },
+  "dependencies": {
+    "firebase-admin": "^13.0.0",
+    "firebase-functions": "^6.1.0"
+  }
+}
