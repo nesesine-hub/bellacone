@@ -6,7 +6,7 @@ import { getAuth, connectAuthEmulator } from 'https://www.gstatic.com/firebasejs
 import { getFunctions, httpsCallable, connectFunctionsEmulator } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-functions.js';
 
 export const firebaseConfig = {
-  apiKey: 'AIzaSyC18gKyPhFWEWH_244nDLOW0nQE2QgS6kA',
+  apiKey: 'AIzaSyC18gKyPhFWEWH_244nDLOW0nQE2QqS6kA',
   authDomain: 'bellacone-7ee34.firebaseapp.com',
   databaseURL: 'https://bellacone-7ee34-default-rtdb.firebaseio.com',
   projectId: 'bellacone-7ee34',
