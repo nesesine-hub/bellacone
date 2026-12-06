@@ -1,7 +1,6 @@
-'use strict';
-const test = require('node:test');
-const assert = require('node:assert/strict');
-const K = require('../kurallar');
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as K from '../club/kurallar.js';
 
 test('seviye toplam kazanılan alışveriş puanına göre belirlenir', () => {
   const s = K.VARSAYILAN_AYARLAR.seviyeler;
@@ -92,4 +91,12 @@ test('ayarlar: eksik alanlar varsayılandan gelir, admin listeleri olduğu gibi 
 test('İstanbul gün anahtarı gece yarısını doğru böler', () => {
   assert.equal(K.gunAnahtari(Date.UTC(2026, 11, 5, 21, 30)), '2026-12-06'); // 00:30 İstanbul
   assert.equal(K.gunAnahtari(Date.UTC(2026, 11, 5, 20, 30)), '2026-12-05');
+});
+
+test('gunNo: İstanbul gece yarısında değişir', () => {
+  // 2026-12-05 20:59:59 UTC = 23:59:59 İstanbul; 21:00:00 UTC = ertesi gün 00:00
+  const once = Date.UTC(2026, 11, 5, 20, 59, 59);
+  const sonra = Date.UTC(2026, 11, 5, 21, 0, 0);
+  assert.equal(K.gunNo(sonra) - K.gunNo(once), 1);
+  assert.equal(K.gunAnahtari(sonra), '2026-12-06');
 });

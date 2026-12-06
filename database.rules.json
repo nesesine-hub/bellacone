@@ -2,28 +2,25 @@
   "rules": {
     ".read": false,
     ".write": false,
-
     "roller": {
       "$uid": {
-        ".read": "auth != null && (auth.uid === $uid || root.child('roller').child(auth.uid).val() === 'admin')",
-        ".write": "auth != null && root.child('roller').child(auth.uid).val() === 'admin' && auth.uid !== $uid",
+        ".read": "auth != null && (auth.uid === $uid || (auth != null && root.child('roller').child(auth.uid).val() === 'admin'))",
+        ".write": "(auth != null && root.child('roller').child(auth.uid).val() === 'admin') && auth.uid !== $uid",
         ".validate": "newData.val() === 'admin' || newData.val() === 'personel'"
       }
     },
-
     "menu": {
       ".read": true,
-      ".write": "auth != null && root.child('roller').child(auth.uid).val() === 'admin'"
+      ".write": "(auth != null && root.child('roller').child(auth.uid).val() === 'admin')"
     },
     "ayarlar": {
       ".read": true,
-      ".write": "auth != null && root.child('roller').child(auth.uid).val() === 'admin'"
+      ".write": "(auth != null && root.child('roller').child(auth.uid).val() === 'admin')"
     },
     "stok": {
-      ".read": "auth != null && root.child('roller').child(auth.uid).exists()",
-      ".write": "auth != null && root.child('roller').child(auth.uid).exists()"
+      ".read": "(auth != null && root.child('roller').child(auth.uid).exists())",
+      ".write": "(auth != null && root.child('roller').child(auth.uid).exists())"
     },
-
     "siparisler": {
       ".read": true,
       "$id": {
@@ -31,97 +28,220 @@
       }
     },
     "online_siparisler": {
-      ".indexOn": ["siparisNo"],
+      ".indexOn": [
+        "siparisNo"
+      ],
       ".read": "(auth != null && root.child('roller').child(auth.uid).exists()) || (query.orderByChild === 'siparisNo' && query.equalTo != null && query.limitToFirst <= 1)",
       "$id": {
         ".write": "(auth != null && root.child('roller').child(auth.uid).exists()) || (!data.exists() && newData.exists())"
       }
     },
     "gecmis": {
-      ".read": "auth != null && root.child('roller').child(auth.uid).exists()",
-      ".write": "auth != null && root.child('roller').child(auth.uid).exists()"
+      ".read": "(auth != null && root.child('roller').child(auth.uid).exists())",
+      ".write": "(auth != null && root.child('roller').child(auth.uid).exists())"
     },
     "islem_gecmisi": {
-      ".read": "auth != null && root.child('roller').child(auth.uid).exists()",
-      ".write": "auth != null && root.child('roller').child(auth.uid).exists()"
+      ".read": "(auth != null && root.child('roller').child(auth.uid).exists())",
+      ".write": "(auth != null && root.child('roller').child(auth.uid).exists())"
     },
     "masa_notlari": {
-      ".read": "auth != null && root.child('roller').child(auth.uid).exists()",
-      ".write": "auth != null && root.child('roller').child(auth.uid).exists()"
+      ".read": "(auth != null && root.child('roller').child(auth.uid).exists())",
+      ".write": "(auth != null && root.child('roller').child(auth.uid).exists())"
     },
-
     "club": {
       "ayarlar": {
         ".read": true,
-        ".write": "auth != null && root.child('roller').child(auth.uid).val() === 'admin'"
+        ".write": "(auth != null && root.child('roller').child(auth.uid).val() === 'admin')"
       },
       "oduller": {
         ".read": true,
-        ".write": "auth != null && root.child('roller').child(auth.uid).val() === 'admin'"
+        ".write": "(auth != null && root.child('roller').child(auth.uid).val() === 'admin')"
       },
       "kampanyalar": {
         ".read": true,
-        ".write": "auth != null && root.child('roller').child(auth.uid).val() === 'admin'"
+        ".write": "(auth != null && root.child('roller').child(auth.uid).val() === 'admin')"
       },
-
       "uyeler": {
-        ".read": "auth != null && root.child('roller').child(auth.uid).val() === 'admin'",
+        ".read": "(auth != null && root.child('roller').child(auth.uid).val() === 'admin')",
         "$uid": {
-          ".read": "auth != null && auth.uid === $uid",
+          ".read": "(auth != null && auth.uid === $uid) || (auth != null && root.child('roller').child(auth.uid).exists())",
+          ".write": "(auth != null && auth.uid === $uid) || (auth != null && root.child('roller').child(auth.uid).exists())",
+          ".validate": "((auth != null && root.child('roller').child(auth.uid).exists())) || (!data.exists() && (newData.child('alisverisPuani').val() === 0) && (newData.child('oyunPuani').val() === 0) && (newData.child('toplamKazanilanAlisveris').val() === 0) && (newData.child('alisverisSayisi').val() === 0) && (newData.child('davetSayisi').val() === 0) && (!newData.child('seviye').exists()) && (!newData.child('sayaclar').exists()) && (newData.child('ad').isString()) && (newData.child('qr').isString()) && (newData.child('davetKodu').isString()) && (newData.parent().parent().child('uyeKayit').child($uid).exists()) && ((!newData.child('davetEden').exists() && !newData.child('davetDurumu').exists()) || (newData.child('davetEden').isString() && newData.child('davetEden').val() !== $uid && newData.child('davetDurumu').val() === 'bekliyor' && !root.child('club/uyeKayit').child($uid).exists()))) || (data.exists() && (newData.child('toplamKazanilanAlisveris').val() === data.child('toplamKazanilanAlisveris').val()) && (newData.child('alisverisSayisi').val() === data.child('alisverisSayisi').val()) && (newData.child('davetSayisi').val() === data.child('davetSayisi').val()) && (newData.child('davetEden').val() === data.child('davetEden').val()) && (newData.child('davetDurumu').val() === data.child('davetDurumu').val()) && (newData.child('seviye').val() === data.child('seviye').val()) && (newData.child('qr').val() === data.child('qr').val()) && (newData.child('davetKodu').val() === data.child('davetKodu').val()) && (newData.child('kayit').val() === data.child('kayit').val()) && (newData.child('dogumGunu').val() === data.child('dogumGunu').val()))",
+          "alisverisPuani": {
+            ".validate": "(newData.isNumber()) && (newData.val() >= 0) && (((auth != null && root.child('roller').child(auth.uid).exists())) || (!data.exists() && newData.val() === 0) || (data.exists() && newData.val() <= data.val()))"
+          },
+          "oyunPuani": {
+            ".validate": "(newData.isNumber()) && (newData.val() >= 0) && (((auth != null && root.child('roller').child(auth.uid).exists())) || (!data.exists() && newData.val() === 0) || (data.exists() && newData.val() <= data.val()) || (data.exists() && newData.parent().parent().parent().child('gunluk').child($uid).child('gunNo').val() === root.child('club/gunluk').child($uid).child('gunNo').val() && newData.parent().parent().parent().child('gunluk').child($uid).child('kazanc').val() - root.child('club/gunluk').child($uid).child('kazanc').val() === newData.val() - data.val()) || (data.exists() && newData.parent().parent().parent().child('gunluk').child($uid).child('gunNo').val() !== root.child('club/gunluk').child($uid).child('gunNo').val() && newData.parent().parent().parent().child('gunluk').child($uid).child('kazanc').val() === newData.val() - data.val()))"
+          },
+          "tohum": {
+            ".validate": "newData.isNumber() && newData.val() >= 0"
+          },
+          "ad": {
+            ".validate": "newData.isString() && newData.val().length <= 60"
+          },
+          "sayaclar": {
+            "$k": {
+              ".validate": "(auth != null && root.child('roller').child(auth.uid).exists())"
+            }
+          },
           "bildirimTercihleri": {
-            ".write": "auth != null && auth.uid === $uid",
-            "$tur": { ".validate": "newData.isBoolean()" }
-          }
-        }
-      },
-      "bahceler": {
-        "$uid": { ".read": "auth != null && auth.uid === $uid" }
-      },
-      "gunluk": {
-        "$uid": { ".read": "auth != null && auth.uid === $uid" }
-      },
-      "hareketler": {
-        ".read": "auth != null && root.child('roller').child(auth.uid).val() === 'admin'",
-        "$uid": { ".read": "auth != null && auth.uid === $uid" }
-      },
-      "kuponlar": {
-        ".read": "auth != null && root.child('roller').child(auth.uid).val() === 'admin'",
-        "$uid": { ".read": "auth != null && auth.uid === $uid" }
-      },
-      "bildirimler": {
-        "$uid": {
-          ".read": "auth != null && auth.uid === $uid",
-          "$id": {
-            "okundu": {
-              ".write": "auth != null && auth.uid === $uid",
+            "$tur": {
               ".validate": "newData.isBoolean()"
             }
           }
         }
       },
-      "istatistik": {
-        ".read": "auth != null && root.child('roller').child(auth.uid).val() === 'admin'"
+      "uyeKayit": {
+        "$uid": {
+          ".read": "(auth != null && auth.uid === $uid) || (auth != null && root.child('roller').child(auth.uid).val() === 'admin')",
+          ".write": "((auth != null && auth.uid === $uid) && newData.exists()) || (auth != null && root.child('roller').child(auth.uid).val() === 'admin')",
+          ".validate": "newData.hasChild('ilk') && (!data.child('dogumGunuYili').exists() || newData.child('dogumGunuYili').exists())",
+          "ilk": {
+            ".validate": "newData.isNumber() && (!data.exists() || newData.val() === data.val())"
+          },
+          "dogumGunuYili": {
+            ".validate": "newData.isNumber() && (newData.val() === data.val() || ((!data.exists() || newData.val() > data.val()) && newData.val() <= 1970.01 + (now + 10800000) / 31556952000))"
+          }
+        }
       },
-      "islemLog": {
-        ".read": "auth != null && root.child('roller').child(auth.uid).val() === 'admin'",
-        ".indexOn": ["zaman"]
+      "gunluk": {
+        "$uid": {
+          ".read": "(auth != null && auth.uid === $uid) || (auth != null && root.child('roller').child(auth.uid).exists())",
+          ".write": "((auth != null && auth.uid === $uid) && newData.exists()) || (auth != null && root.child('roller').child(auth.uid).exists())",
+          ".validate": "newData.hasChildren(['gunNo', 'kazanc'])",
+          "gunNo": {
+            ".validate": "newData.isNumber() && (newData.val() === data.val() || ((!data.exists() || newData.val() > data.val()) && newData.val() * 86400000 - 10800000 <= now && now < newData.val() * 86400000 + 75600000))"
+          },
+          "kazanc": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= root.child('club/ayarlar/oyunlar/gunlukKazancTavani').val() && (newData.parent().child('gunNo').val() !== data.parent().child('gunNo').val() || newData.val() >= data.val())"
+          }
+        }
       },
-      "personel": {
-        ".read": "auth != null && root.child('roller').child(auth.uid).val() === 'admin'",
-        "$uid": { ".write": "auth != null && root.child('roller').child(auth.uid).val() === 'admin' && auth.uid !== $uid" }
+      "bahceler": {
+        "$uid": {
+          ".read": "(auth != null && auth.uid === $uid)",
+          ".write": "(auth != null && auth.uid === $uid) || (auth != null && root.child('roller').child(auth.uid).exists())"
+        }
       },
-      "aktiflik": {
-        ".read": "auth != null && root.child('roller').child(auth.uid).val() === 'admin'"
+      "hareketler": {
+        ".read": "(auth != null && root.child('roller').child(auth.uid).val() === 'admin')",
+        "$uid": {
+          ".read": "(auth != null && auth.uid === $uid) || (auth != null && root.child('roller').child(auth.uid).exists())",
+          ".write": "(auth != null && root.child('roller').child(auth.uid).exists()) || ((auth != null && auth.uid === $uid) && !newData.exists())",
+          "$hid": {
+            ".write": "(auth != null && auth.uid === $uid) && !data.exists()",
+            ".validate": "newData.hasChildren(['hesap', 'miktar', 'zaman'])"
+          }
+        }
       },
-      "alisverisler": {
-        ".read": "auth != null && root.child('roller').child(auth.uid).val() === 'admin'",
-        ".indexOn": ["zaman"]
+      "kuponlar": {
+        ".read": "(auth != null && root.child('roller').child(auth.uid).val() === 'admin')",
+        "$uid": {
+          ".read": "(auth != null && auth.uid === $uid) || (auth != null && root.child('roller').child(auth.uid).exists())",
+          ".write": "(auth != null && root.child('roller').child(auth.uid).exists()) || ((auth != null && auth.uid === $uid) && !newData.exists())",
+          "$kid": {
+            ".write": "(auth != null && auth.uid === $uid) && !data.exists() && newData.exists()",
+            ".validate": "(newData.hasChildren(['kod', 'isim', 'durum', 'kaynak', 'olusturma', 'sonKullanma'])) && (((auth != null && root.child('roller').child(auth.uid).exists())) || ((newData.child('durum').val() === 'aktif') && (newData.child('olusturma').val() <= now + 120000) && (newData.child('olusturma').val() >= now - 600000) && (newData.child('sonKullanma').val() <= now + 34560000000) && (newData.parent().parent().parent().child('uyeler').child($uid).child('sonKupon').val() === $kid) && (root.child('club/uyeler').child($uid).child('sonKupon').val() !== $kid) && (((newData.child('kaynak').val() === 'odul') && (root.child('club/oduller').child(newData.child('odulId').val()).exists()) && (root.child('club/oduller').child(newData.child('odulId').val()).child('aktif').val() !== false) && (root.child('club/oduller').child(newData.child('odulId').val()).child('puan').isNumber()) && (root.child('club/oduller').child(newData.child('odulId').val()).child('puan').val() > 0) && (newData.child('isim').val() === root.child('club/oduller').child(newData.child('odulId').val()).child('isim').val()) && ((root.child('club/oduller').child(newData.child('odulId').val()).child('puanTuru').val() === 'oyun' && newData.parent().parent().parent().child('uyeler').child($uid).child('oyunPuani').val() === root.child('club/uyeler').child($uid).child('oyunPuani').val() - root.child('club/oduller').child(newData.child('odulId').val()).child('puan').val()) || (root.child('club/oduller').child(newData.child('odulId').val()).child('puanTuru').val() !== 'oyun' && newData.parent().parent().parent().child('uyeler').child($uid).child('alisverisPuani').val() === root.child('club/uyeler').child($uid).child('alisverisPuani').val() - root.child('club/oduller').child(newData.child('odulId').val()).child('puan').val())) && ((!root.child('club/oduller').child(newData.child('odulId').val()).child('stok').isNumber()) || ((newData.parent().parent().parent().child('odulStok').child(newData.child('odulId').val()).val() <= root.child('club/oduller').child(newData.child('odulId').val()).child('stok').val()) && ((!root.child('club/odulStok').child(newData.child('odulId').val()).exists() && newData.parent().parent().parent().child('odulStok').child(newData.child('odulId').val()).val() === 1) || (root.child('club/odulStok').child(newData.child('odulId').val()).exists() && newData.parent().parent().parent().child('odulStok').child(newData.child('odulId').val()).val() === root.child('club/odulStok').child(newData.child('odulId').val()).val() + 1))))) || ((newData.child('kaynak').val() === 'kampanya') && (root.child('club/kampanyalar').child(newData.child('kampanyaId').val()).exists()) && (root.child('club/kampanyalar').child(newData.child('kampanyaId').val()).child('tur').val() === 'kupon') && (root.child('club/kampanyalar').child(newData.child('kampanyaId').val()).child('aktif').val() !== false) && (newData.child('isim').val() === root.child('club/kampanyalar').child(newData.child('kampanyaId').val()).child('baslik').val()) && ((!root.child('club/kampanyaKullanim').child(newData.child('kampanyaId').val()).child('uyeler').child($uid).exists() && newData.parent().parent().parent().child('kampanyaKullanim').child(newData.child('kampanyaId').val()).child('uyeler').child($uid).val() === 1) || (root.child('club/kampanyaKullanim').child(newData.child('kampanyaId').val()).child('uyeler').child($uid).exists() && newData.parent().parent().parent().child('kampanyaKullanim').child(newData.child('kampanyaId').val()).child('uyeler').child($uid).val() === root.child('club/kampanyaKullanim').child(newData.child('kampanyaId').val()).child('uyeler').child($uid).val() + 1)) && ((!root.child('club/kampanyaKullanim').child(newData.child('kampanyaId').val()).child('toplam').exists() && newData.parent().parent().parent().child('kampanyaKullanim').child(newData.child('kampanyaId').val()).child('toplam').val() === 1) || (root.child('club/kampanyaKullanim').child(newData.child('kampanyaId').val()).child('toplam').exists() && newData.parent().parent().parent().child('kampanyaKullanim').child(newData.child('kampanyaId').val()).child('toplam').val() === root.child('club/kampanyaKullanim').child(newData.child('kampanyaId').val()).child('toplam').val() + 1)) && ((root.child('club/kampanyalar').child(newData.child('kampanyaId').val()).child('kullaniciBasiLimit').isNumber() && root.child('club/kampanyalar').child(newData.child('kampanyaId').val()).child('kullaniciBasiLimit').val() >= 1 && newData.parent().parent().parent().child('kampanyaKullanim').child(newData.child('kampanyaId').val()).child('uyeler').child($uid).val() <= root.child('club/kampanyalar').child(newData.child('kampanyaId').val()).child('kullaniciBasiLimit').val()) || ((!root.child('club/kampanyalar').child(newData.child('kampanyaId').val()).child('kullaniciBasiLimit').isNumber() || root.child('club/kampanyalar').child(newData.child('kampanyaId').val()).child('kullaniciBasiLimit').val() < 1) && newData.parent().parent().parent().child('kampanyaKullanim').child(newData.child('kampanyaId').val()).child('uyeler').child($uid).val() <= 1))) || ((newData.child('kaynak').val() === 'hosgeldin') && (newData.child('isim').val() === 'Hoş Geldin Hediyesi') && (!root.child('club/uyeKayit').child($uid).exists()) && (newData.parent().parent().parent().child('uyeKayit').child($uid).exists())) || ((newData.child('kaynak').val() === 'dogumGunu') && (newData.child('isim').val() === 'Doğum Günü Hediyesi 🎂') && (newData.parent().parent().parent().child('uyeKayit').child($uid).child('dogumGunuYili').val() !== root.child('club/uyeKayit').child($uid).child('dogumGunuYili').val())))))"
+          }
+        }
+      },
+      "kuponIndex": {
+        "$kod": {
+          ".read": "(auth != null && root.child('roller').child(auth.uid).exists())",
+          ".write": "(auth != null && root.child('roller').child(auth.uid).exists()) || (auth != null && !data.exists() && newData.child('uid').val() === auth.uid) || (auth != null && data.child('uid').val() === auth.uid && !newData.exists())",
+          ".validate": "newData.hasChildren(['uid', 'kuponId'])"
+        }
+      },
+      "qrIndex": {
+        "$kod": {
+          ".read": "(auth != null && root.child('roller').child(auth.uid).exists())",
+          ".write": "(auth != null && root.child('roller').child(auth.uid).exists()) || (auth != null && !data.exists() && newData.val() === auth.uid) || (auth != null && data.val() === auth.uid && !newData.exists())"
+        }
+      },
+      "davetIndex": {
+        "$kod": {
+          ".read": "auth != null",
+          ".write": "(auth != null && root.child('roller').child(auth.uid).exists()) || (auth != null && !data.exists() && newData.val() === auth.uid) || (auth != null && data.val() === auth.uid && !newData.exists())"
+        }
+      },
+      "bildirimler": {
+        "$uid": {
+          ".read": "(auth != null && auth.uid === $uid)",
+          ".write": "(auth != null && root.child('roller').child(auth.uid).exists()) || ((auth != null && auth.uid === $uid) && !newData.exists())",
+          "$id": {
+            ".write": "(auth != null && auth.uid === $uid) && !data.exists()",
+            "okundu": {
+              ".write": "(auth != null && auth.uid === $uid)",
+              ".validate": "newData.isBoolean()"
+            }
+          }
+        },
+        ".write": "(auth != null && root.child('roller').child(auth.uid).val() === 'admin')"
       },
       "odulStok": {
-        ".read": "auth != null && root.child('roller').child(auth.uid).val() === 'admin'"
+        ".read": "(auth != null && root.child('roller').child(auth.uid).val() === 'admin')",
+        "$oid": {
+          ".read": "auth != null",
+          ".write": "(auth != null && root.child('roller').child(auth.uid).val() === 'admin') || (newData.exists() && (auth != null) && (newData.parent().parent().child('uyeler').child(auth.uid).child('sonKupon').val() !== root.child('club/uyeler').child(auth.uid).child('sonKupon').val()) && (newData.parent().parent().child('kuponlar').child(auth.uid).child(newData.parent().parent().child('uyeler').child(auth.uid).child('sonKupon').val()).child('odulId').val() === $oid) && (!root.child('club/kuponlar').child(auth.uid).child(newData.parent().parent().child('uyeler').child(auth.uid).child('sonKupon').val()).exists()))",
+          ".validate": "newData.isNumber() && ((auth != null && root.child('roller').child(auth.uid).val() === 'admin') || ((!data.exists() && newData.val() === 1) || newData.val() === data.val() + 1))"
+        }
       },
       "kampanyaKullanim": {
-        ".read": "auth != null && root.child('roller').child(auth.uid).val() === 'admin'"
+        ".read": "(auth != null && root.child('roller').child(auth.uid).val() === 'admin')",
+        ".write": "(auth != null && root.child('roller').child(auth.uid).val() === 'admin')",
+        "$kid": {
+          "toplam": {
+            ".read": "auth != null",
+            ".write": "newData.exists() && (auth != null) && (newData.parent().parent().parent().child('uyeler').child(auth.uid).child('sonKupon').val() !== root.child('club/uyeler').child(auth.uid).child('sonKupon').val()) && (newData.parent().parent().parent().child('kuponlar').child(auth.uid).child(newData.parent().parent().parent().child('uyeler').child(auth.uid).child('sonKupon').val()).child('kampanyaId').val() === $kid) && (!root.child('club/kuponlar').child(auth.uid).child(newData.parent().parent().parent().child('uyeler').child(auth.uid).child('sonKupon').val()).exists())",
+            ".validate": "newData.isNumber() && ((!data.exists() && newData.val() === 1) || newData.val() === data.val() + 1) && (!root.child('club/kampanyalar').child($kid).child('toplamLimit').isNumber() || root.child('club/kampanyalar').child($kid).child('toplamLimit').val() <= 0 || newData.val() <= root.child('club/kampanyalar').child($kid).child('toplamLimit').val())"
+          },
+          "uyeler": {
+            "$uid": {
+              ".read": "(auth != null && auth.uid === $uid) || (auth != null && root.child('roller').child(auth.uid).exists())",
+              ".write": "(auth != null && root.child('roller').child(auth.uid).exists()) || ((auth != null && auth.uid === $uid) && newData.exists() && (auth != null) && (newData.parent().parent().parent().parent().child('uyeler').child(auth.uid).child('sonKupon').val() !== root.child('club/uyeler').child(auth.uid).child('sonKupon').val()) && (newData.parent().parent().parent().parent().child('kuponlar').child(auth.uid).child(newData.parent().parent().parent().parent().child('uyeler').child(auth.uid).child('sonKupon').val()).child('kampanyaId').val() === $kid) && (!root.child('club/kuponlar').child(auth.uid).child(newData.parent().parent().parent().parent().child('uyeler').child(auth.uid).child('sonKupon').val()).exists()))",
+              ".validate": "newData.isNumber() && ((auth != null && root.child('roller').child(auth.uid).exists()) || ((!data.exists() && newData.val() === 1) || newData.val() === data.val() + 1))"
+            }
+          }
+        }
+      },
+      "aktiflik": {
+        ".read": "(auth != null && root.child('roller').child(auth.uid).val() === 'admin')",
+        "$gun": {
+          "$uid": {
+            ".write": "(auth != null && auth.uid === $uid)",
+            ".validate": "newData.isBoolean()"
+          }
+        }
+      },
+      "istatistik": {
+        ".read": "(auth != null && root.child('roller').child(auth.uid).val() === 'admin')",
+        ".write": "(auth != null && root.child('roller').child(auth.uid).exists())"
+      },
+      "islemLog": {
+        ".read": "(auth != null && root.child('roller').child(auth.uid).val() === 'admin')",
+        ".write": "(auth != null && root.child('roller').child(auth.uid).exists())",
+        ".indexOn": [
+          "zaman"
+        ]
+      },
+      "alisverisler": {
+        ".read": "(auth != null && root.child('roller').child(auth.uid).val() === 'admin')",
+        ".write": "(auth != null && root.child('roller').child(auth.uid).exists())",
+        ".indexOn": [
+          "zaman"
+        ]
+      },
+      "istekler": {
+        "$id": {
+          ".read": "(auth != null && root.child('roller').child(auth.uid).exists())",
+          ".write": "(auth != null && root.child('roller').child(auth.uid).exists())"
+        }
+      },
+      "personel": {
+        ".read": "(auth != null && root.child('roller').child(auth.uid).val() === 'admin')",
+        "$uid": {
+          ".write": "(auth != null && root.child('roller').child(auth.uid).val() === 'admin') && auth.uid !== $uid"
+        }
       }
     }
   }

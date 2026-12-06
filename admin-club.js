@@ -1,6 +1,6 @@
 // Bella Club — yönetim paneli bölümü (admin.html içindeki "🍓 Bella Club" sekmesi)
 // Puan, kampanya, ödül, oyun, bahçe, seviye ve davet değerlerinin TAMAMI buradan yönetilir.
-import { db, auth, cagir, firebaseConfig, kulupAcik, girisEposta, kullaniciAdiGoster, guvenliMetin as g } from './club/firebase.js';
+import { db, auth, cagir, firebaseConfig, girisEposta, kullaniciAdiGoster, guvenliMetin as g } from './club/firebase.js';
 import { initializeApp, getApps } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js';
 import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js';
 import { ref, onValue, set, update, remove, get, query, orderByKey, startAt, limitToLast } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js';
@@ -140,16 +140,14 @@ const BOLUMLER = [
   ['uyeler', '👥 Üyeler'], ['raporlar', '📈 Raporlar'], ['personel', '🧑‍🍳 Personel'], ['bildirim', '🔔 Bildirim gönder'],
 ];
 
-// Sunucu fonksiyonu gerektiren işlemler: kulüp kapalıyken açık bir mesajla durur
-const sunucu = (ad, veri) => (kulupAcik ? cagir(ad, veri)
-  : Promise.reject(new Error('Bu işlem Bella Club açılınca (Blaze planı) çalışır.')));
+// Bella Club işlemleri (club/islemler.js) — sunucu gerekmez
+const sunucu = cagir;
 
 function kabuk() {
   const p = document.getElementById('panel-club');
   p.innerHTML = `
     <div class="bc-ust"><div><h2>🍓 Bella Club Yönetimi</h2><p>Puanlar, kampanyalar, ödüller ve oyunlar — tüm değerler buradan değiştirilir, anında uygulamaya yansır.</p></div>
       <a class="bc-btn ikincil" href="kasa.html" target="_blank" style="text-decoration:none">Kasa ekranını aç ↗</a></div>
-    ${kulupAcik ? '' : `<div class="bc-blok" style="background:#fff7e6;border-color:#f3d19c"><h3>Bella Club henüz müşterilere kapalı</h3><p class="aciklama" style="margin:0">Puanları sunucuda güvenle hesaplayan kısım için Firebase'in Blaze planı gerekiyor. O zamana kadar müşteri uygulaması ve kasa ekranı "Çok yakında" gösterir. Ayarları, ödülleri, kampanyaları ve personeli şimdiden hazırlayabilirsin; kulüp açılınca hepsi hazır olur.</p></div>`}
     <div class="bc-nav">${BOLUMLER.map(([id, ad]) => `<button data-bolum="${id}" class="${id === D.aktifBolum ? 'aktif' : ''}">${ad}</button>`).join('')}</div>
     <div id="bc-icerik"></div>`;
   p.querySelector('.bc-nav').onclick = (e) => {
@@ -190,7 +188,7 @@ async function genelCiz(k) {
   k.innerHTML = `
     ${!D.ayarlar ? `<div class="bc-uyari"><b>İlk kurulum:</b> Bella Club ayarları boş. Aşağıdaki düğme, promptta belirlenen başlangıç değerlerini (ürün puanları, seviyeler, oyun limitleri) ve örnek ödülleri yükler. Hepsini sonra buradan değiştirebilirsin.<div class="bc-butonlar"><button class="bc-btn" id="bc-varsayilan">Başlangıç ayarlarını yükle</button></div></div>` : ''}
     <div class="bc-kartlar">
-      <div class="bc-stat"><span>Toplam üye</span><b>${bicim(s.toplamUye)}</b></div>
+      <div class="bc-stat"><span>Toplam üye</span><b id="bc-toplam-uye">…</b></div>
       <div class="bc-stat"><span>Bugün aktif</span><b id="bc-gunluk-aktif">…</b></div>
       <div class="bc-stat"><span>Bu ay aktif</span><b id="bc-aylik-aktif">…</b></div>
       <div class="bc-stat"><span>Dağıtılan alışveriş puanı</span><b>${bicim(s.dagitilan_alisveris)}</b></div>
@@ -205,6 +203,7 @@ async function genelCiz(k) {
   const vb = $('#bc-varsayilan');
   if (vb) vb.onclick = (e) => calistir(e.target, () => sunucu('varsayilanlariYukle'), 'Başlangıç ayarları yüklendi ✓');
 
+  get(ref(db, 'club/uyeler')).then((sn) => { const el = $('#bc-toplam-uye'); if (el) el.textContent = bicim(sn.size); }).catch(() => {});
   const bugun = gun();
   const ay = bugun.slice(0, 7);
   get(query(ref(db, 'club/aktiflik'), orderByKey(), startAt(ay))).then((sn) => {
@@ -404,7 +403,7 @@ function bahceCiz(k) {
 // ---------- Oyunlar ----------
 function oyunlarCiz(k) {
   k.innerHTML = '';
-  ayarBlogu(k, { baslik: 'Genel oyun limiti', dal: 'oyunlar', aciklama: 'Bir müşterinin bir günde skorlu oyunlardan (hafıza, toplama, eşleştirme) kazanabileceği toplam oyun puanı.', alanlar: [{ a: 'gunlukToplamLimit', l: 'Günlük toplam limit', t: 'sayi' }] });
+  ayarBlogu(k, { baslik: 'Genel oyun limiti', dal: 'oyunlar', aciklama: 'Skorlu oyun limiti: bir müşterinin bir günde hafıza, toplama ve eşleştirme oyunlarından kazanabileceği toplam puan. Günlük kazanç tavanı: oyunlar, hasat, çark, kutu, giriş ve hoş geldin bonusu dahil bir günde kazanılabilecek EN FAZLA oyun puanı (hileye karşı güvenlik sınırı; skorlu limitten ve diğer ödüllerin toplamından büyük tut).', alanlar: [{ a: 'gunlukToplamLimit', l: 'Skorlu oyunlar günlük limit', t: 'sayi' }, { a: 'gunlukKazancTavani', l: 'Günlük kazanç tavanı (tüm kaynaklar)', t: 'sayi' }] });
   for (const [id, ad] of [['hafiza', 'Waffle hafıza kartları'], ['toplama', 'Çilek toplama'], ['eslestirme', 'Çilek eşleştirme']]) {
     ayarBlogu(k, {
       baslik: '🎮 ' + ad, dal: 'oyunlar.' + id,

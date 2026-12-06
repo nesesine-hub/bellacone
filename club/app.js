@@ -1,5 +1,7 @@
 // Bella Club — üye uygulaması
 import { db, auth, cagir, guvenliMetin as g } from './firebase.js';
+import { gunNo, seviyeHesapla } from './kurallar.js';
+import { simdi } from './islemler.js';
 import { ref, onValue, query, limitToLast, update } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js';
 import {
   onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult,
@@ -16,7 +18,7 @@ const D = {
 };
 
 const ISTANBUL_GUN = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Istanbul', year: 'numeric', month: '2-digit', day: '2-digit' });
-const bugun = () => ISTANBUL_GUN.format(new Date());
+const bugun = () => ISTANBUL_GUN.format(new Date(simdi()));
 const sayi = (v, d = 0) => (Number.isFinite(Number(v)) ? Number(v) : d);
 const bicim = (n) => new Intl.NumberFormat('tr-TR').format(Math.floor(sayi(n)));
 const tarih = (t) => new Date(t).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' });
@@ -212,7 +214,8 @@ onAuthStateChanged(auth, (k) => {
     ciz();
   });
   dinle(`club/bahceler/${uid}`, (v) => { D.bahce = v; bahceCiz(); anaCiz(); });
-  dinle(`club/gunluk/${uid}`, (v) => { D.gunluk = v || {}; bahceCiz(); oyunlariCiz(); }, (r) => query(r, limitToLast(2)));
+  // Günlük sayaçlar tek düğümde: { gunNo, kazanc, giris, sulama, oyun, cark, kutu }. Başka güne aitse bugün için boş sayılır.
+  dinle(`club/gunluk/${uid}`, (v) => { D.gunluk = v && v.gunNo === gunNo(simdi()) ? { [bugun()]: v } : {}; bahceCiz(); oyunlariCiz(); });
   dinle(`club/kuponlar/${uid}`, (v) => { D.kuponlar = v || {}; kuponlariCiz(); anaCiz(); });
   dinle(`club/hareketler/${uid}`, (v) => { D.hareketler = v || {}; gecmisCiz(); }, (r) => query(r, limitToLast(60)));
   dinle(`club/bildirimler/${uid}`, (v) => { D.bildirimler = v || {}; bildirimNokta(); }, (r) => query(r, limitToLast(40)));
@@ -234,9 +237,12 @@ const A = () => D.ayarlar || {};
 function seviyeler() {
   return Object.entries(A().seviyeler || {}).map(([id, s]) => ({ id, ...s, minPuan: sayi(s.minPuan) })).sort((a, b) => a.minPuan - b.minPuan);
 }
+function seviyeId() {
+  return seviyeHesapla(D.uye?.toplamKazanilanAlisveris, A().seviyeler)?.id || 'pink';
+}
 function seviyeBilgi() {
   const liste = seviyeler();
-  const mevcut = liste.find((s) => s.id === D.uye?.seviye) || liste[0] || { id: 'pink', isim: 'Bella Pink', minPuan: 0 };
+  const mevcut = liste.find((s) => s.id === seviyeId()) || liste[0] || { id: 'pink', isim: 'Bella Pink', minPuan: 0 };
   const sonraki = liste.find((s) => s.minPuan > sayi(D.uye?.toplamKazanilanAlisveris));
   return { mevcut, sonraki };
 }
@@ -246,7 +252,7 @@ function kampanyaGecerli(k) {
   if (k.baslangic && b < k.baslangic) return false;
   if (k.bitis && b > k.bitis) return false;
   const sev = k.seviyeler ? Object.keys(k.seviyeler).filter((x) => k.seviyeler[x]) : [];
-  if (sev.length && !sev.includes(D.uye?.seviye)) return false;
+  if (sev.length && !sev.includes(seviyeId())) return false;
   if (k.gunler) {
     const gunler = Object.keys(k.gunler).filter((x) => k.gunler[x]).map(Number);
     const hg = new Date(new Date().toLocaleString('en-US', { timeZone: 'Europe/Istanbul' })).getDay();
@@ -475,7 +481,7 @@ async function bahceEylem(tur, parselEl, btn) {
     } else if (tur === 'hasat') {
       konfeti(24);
       ucanPuan(`+${sonuc.puan}`, r ? r.left + r.width / 2 : undefined, r ? r.top : undefined);
-      toast(`Harika hasat! +${sonuc.puan} oyun puanı 🍓`, 'basari');
+      toast(sonuc.puan > 0 ? `Harika hasat! +${sonuc.puan} oyun puanı 🍓` : 'Hasat edildi! Bugünkü puan sınırına ulaştın, yarın yine kazanırsın 🍓', 'basari');
     } else if (tur === 'ek') {
       toast('Tohum ekildi 🌱 Sulamayı unutma!', 'basari');
     }
@@ -516,7 +522,7 @@ function oyunlariCiz() {
   const o = A().oyunlar || {};
   const bg = D.gunluk?.[bugun()] || {};
   const toplam = sayi(bg.oyun?.toplam);
-  $('#oyun-limit-yazi').textContent = `Bugün oyunlardan ${bicim(toplam)} / ${bicim(o.gunlukToplamLimit || 0)} puan kazandın. Çark ve kutu bu limite dahil değil.`;
+  $('#oyun-limit-yazi').textContent = `Bugün oyunlardan ${bicim(toplam)} / ${bicim(o.gunlukToplamLimit || 0)} puan kazandın. Çark ve kutu bu limite dahil değil.${sayi(bg.kazanc) >= sayi(o.gunlukKazancTavani, 800) ? ' Bugünkü toplam puan sınırına ulaştın, yarın yine kazanırsın!' : ''}`;
   $('#oyun-grid').innerHTML = Object.entries(OYUN_TANIM).filter(([id]) => o[id]?.aktif !== false && o[id]).map(([id, t]) => {
     const kullanildi = (id === 'cark' || id === 'kutu') && bg[id];
     const alt = kullanildi ? 'Yarın tekrar gel ✓' : (['hafiza', 'toplama', 'eslestirme'].includes(id) ? `Bugün ${bicim(sayi(bg.oyun?.[id]))}/${bicim(o[id].gunlukLimit)} puan` : t.alt);
@@ -759,7 +765,7 @@ $('#odul-sekmeler').onclick = (e) => { const b = e.target.closest('button'); if 
 function magazaCiz() {
   if (!D.uye) return;
   const liste = Object.entries(D.oduller).filter(([, o]) => o.aktif !== false)
-    .filter(([, o]) => !o.seviyeler || !Object.values(o.seviyeler).some(Boolean) || o.seviyeler[D.uye.seviye])
+    .filter(([, o]) => !o.seviyeler || !Object.values(o.seviyeler).some(Boolean) || o.seviyeler[seviyeId()])
     .sort((a, b) => sayi(a[1].sira, 99) - sayi(b[1].sira, 99));
   $('#sekme-magaza').innerHTML = `
     <div class="kart" style="display:flex;justify-content:space-around;text-align:center;margin-bottom:12px">
@@ -828,7 +834,7 @@ function gecmisCiz() {
 $('#qr-ac').onclick = () => {
   const u = D.uye;
   modalAc('Bella Club kartım', `
-    <div class="qr-kutu"><div class="qr">${qrSvg('BC:' + u.qr)}</div><strong style="font-family:var(--baslik);font-size:22px">${g(u.ad)}</strong><span class="seviye-rozet ${g(u.seviye)}">✦ ${g(seviyeBilgi().mevcut.isim)}</span></div>
+    <div class="qr-kutu"><div class="qr">${qrSvg('BC:' + u.qr)}</div><strong style="font-family:var(--baslik);font-size:22px">${g(u.ad)}</strong><span class="seviye-rozet ${g(seviyeId())}">✦ ${g(seviyeBilgi().mevcut.isim)}</span></div>
     <p class="alt-yazi" style="text-align:center">Kasada bu kodu okutarak puan kazan. Kuponlarını kullanmak için Kuponlarım'dan kuponun QR kodunu göster.</p>`);
 };
 

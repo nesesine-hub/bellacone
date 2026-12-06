@@ -1,9 +1,8 @@
-'use strict';
-// Bella Club — saf iş kuralları (veritabanına dokunmaz, test edilebilir).
+// Bella Club — saf iş kuralları (veritabanına dokunmaz, test edilebilir). Tarayıcıda çalışır.
 // Buradaki VARSAYILAN değerler yalnızca admin panelinde ayar yoksa kullanılır.
 // İşletme tüm değerleri admin panelinden değiştirir.
 
-const VARSAYILAN_AYARLAR = {
+export const VARSAYILAN_AYARLAR = {
   genel: {
     kulupAdi: 'Bella Club',
     slogan: 'Her alışverişte bir mutluluk, her hasatta bir ödül!',
@@ -38,6 +37,7 @@ const VARSAYILAN_AYARLAR = {
   },
   oyunlar: {
     gunlukToplamLimit: 300,
+    gunlukKazancTavani: 800, // bir günde TÜM kaynaklardan (oyun, hasat, çark, kutu, giriş, hoş geldin) en fazla oyun puanı — hile tavanı
     hafiza: { aktif: true, isim: 'Waffle Hafıza', puanCarpani: 1, oyunBasiMax: 60, gunlukLimit: 120, minSureSn: 8 },
     toplama: { aktif: true, isim: 'Çilek Toplama', puanCarpani: 1, oyunBasiMax: 60, gunlukLimit: 120, minSureSn: 15 },
     eslestirme: { aktif: true, isim: 'Çilek Eşleştirme', puanCarpani: 1, oyunBasiMax: 60, gunlukLimit: 120, minSureSn: 10 },
@@ -70,31 +70,31 @@ const VARSAYILAN_AYARLAR = {
   dogumGunu: { aktif: true, hediyeAciklama: 'Doğum gününe özel ücretsiz tatlı', gecerlilikGun: 7 },
 };
 
-const KOD_ALFABESI = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // karışan harfler (0/O, 1/I) yok
+export const KOD_ALFABESI = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // karışan harfler (0/O, 1/I) yok
 
-function rastgeleKod(uzunluk, rastgele = Math.random) {
+export function rastgeleKod(uzunluk, rastgele = Math.random) {
   let s = '';
   for (let i = 0; i < uzunluk; i++) s += KOD_ALFABESI[Math.floor(rastgele() * KOD_ALFABESI.length)];
   return s;
 }
 
 // Europe/Istanbul takvim günü: "2026-12-06"
-function gunAnahtari(zaman = Date.now()) {
+export function gunAnahtari(zaman = Date.now()) {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Istanbul', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(zaman));
 }
 
 // "12-06" (ay-gün) — doğum günü karşılaştırması için
-function ayGun(zaman = Date.now()) {
+export function ayGun(zaman = Date.now()) {
   return gunAnahtari(zaman).slice(5);
 }
 
-function sayi(v, varsayilan = 0) {
+export function sayi(v, varsayilan = 0) {
   const n = Number(v);
   return Number.isFinite(n) ? n : varsayilan;
 }
 
 // Kayıtlı ayarları varsayılanların üstüne derin birleştirir (eksik alanlar varsayılandan gelir).
-function ayarlariBirlestir(kayitli, varsayilan = VARSAYILAN_AYARLAR) {
+export function ayarlariBirlestir(kayitli, varsayilan = VARSAYILAN_AYARLAR) {
   if (kayitli === undefined || kayitli === null) return JSON.parse(JSON.stringify(varsayilan));
   if (typeof varsayilan !== 'object' || varsayilan === null || typeof kayitli !== 'object') return kayitli;
   const sonuc = {};
@@ -110,14 +110,14 @@ function ayarlariBirlestir(kayitli, varsayilan = VARSAYILAN_AYARLAR) {
   return sonuc;
 }
 
-function siraliSeviyeler(seviyeler) {
+export function siraliSeviyeler(seviyeler) {
   return Object.entries(seviyeler || {})
     .map(([id, s]) => ({ id, ...s, minPuan: sayi(s.minPuan), puanCarpani: sayi(s.puanCarpani, 1) || 1 }))
     .sort((a, b) => a.minPuan - b.minPuan);
 }
 
 // Toplam kazanılmış alışveriş puanına göre seviye
-function seviyeHesapla(toplamKazanilan, seviyeler) {
+export function seviyeHesapla(toplamKazanilan, seviyeler) {
   const liste = siraliSeviyeler(seviyeler);
   let secilen = liste[0] || { id: 'pink', isim: 'Bella Pink', minPuan: 0, puanCarpani: 1 };
   for (const s of liste) if (sayi(toplamKazanilan) >= s.minPuan) secilen = s;
@@ -125,7 +125,7 @@ function seviyeHesapla(toplamKazanilan, seviyeler) {
 }
 
 // Kasada girilen ürünlerden alışveriş puanı
-function alisverisPuaniHesapla({ kalemler, tutar, urunPuanlari, harcamaPuanOrani, carpan }) {
+export function alisverisPuaniHesapla({ kalemler, tutar, urunPuanlari, harcamaPuanOrani, carpan }) {
   let ham = 0;
   const detay = [];
   for (const k of kalemler || []) {
@@ -142,7 +142,7 @@ function alisverisPuaniHesapla({ kalemler, tutar, urunPuanlari, harcamaPuanOrani
 }
 
 // Ağırlıklı rastgele seçim (çark / sürpriz kutu)
-function agirlikliSec(secenekler, rastgele = Math.random) {
+export function agirlikliSec(secenekler, rastgele = Math.random) {
   const liste = Object.entries(secenekler || {})
     .map(([id, s]) => ({ id, ...s, agirlik: Math.max(0, sayi(s.agirlik)) }))
     .filter((s) => s.agirlik > 0);
@@ -157,7 +157,7 @@ function agirlikliSec(secenekler, rastgele = Math.random) {
 }
 
 // Bir parselin büyüme durumu
-function parselDurumu(parsel, bahce, simdi = Date.now()) {
+export function parselDurumu(parsel, bahce, simdi = Date.now()) {
   if (!parsel || parsel.durum !== 'ekili') return { asama: 'bos', ilerleme: 0, olgun: false, sulanabilir: false };
   const sure = Math.max(1 / 60, sayi(bahce.buyumeSuresiSaat, 24)) * 3600e3; // en az 1 dakika
   const gereken = Math.max(0, sayi(bahce.gerekenSulama, 3));
@@ -176,7 +176,7 @@ function parselDurumu(parsel, bahce, simdi = Date.now()) {
 }
 
 // Oyun skorundan puan: oyun başı ve günlük limitlerle kırpılır
-function oyunPuaniHesapla({ skor, oyun, bugunOyun, bugunToplam, gunlukToplamLimit }) {
+export function oyunPuaniHesapla({ skor, oyun, bugunOyun, bugunToplam, gunlukToplamLimit }) {
   const ham = Math.floor(Math.max(0, sayi(skor)) * (sayi(oyun.puanCarpani, 1)));
   const oyunBasi = Math.min(ham, Math.max(0, sayi(oyun.oyunBasiMax)));
   const oyunKalan = Math.max(0, sayi(oyun.gunlukLimit) - sayi(bugunOyun));
@@ -185,8 +185,8 @@ function oyunPuaniHesapla({ skor, oyun, bugunOyun, bugunToplam, gunlukToplamLimi
 }
 
 // Skorun oyun süresine göre makul olup olmadığı (basit hile koruması)
-const OYUN_MAX_SKOR = { hafiza: 100, eslestirme: 100, toplama: 200 };
-function skorMakulMu(oyunId, skor, sureSn, minSureSn) {
+export const OYUN_MAX_SKOR = { hafiza: 100, eslestirme: 100, toplama: 200 };
+export function skorMakulMu(oyunId, skor, sureSn, minSureSn) {
   if (!Number.isFinite(skor) || skor < 0) return false;
   if (sureSn < sayi(minSureSn)) return false;
   if (sureSn > 60 * 30) return false; // 30 dakikadan eski oturum geçersiz
@@ -194,7 +194,7 @@ function skorMakulMu(oyunId, skor, sureSn, minSureSn) {
 }
 
 // Kampanya bu üye için şu an geçerli mi?
-function kampanyaGecerliMi(kampanya, { simdi = Date.now(), seviyeId } = {}) {
+export function kampanyaGecerliMi(kampanya, { simdi = Date.now(), seviyeId } = {}) {
   if (!kampanya || kampanya.aktif === false) return { gecerli: false, neden: 'Kampanya aktif değil' };
   const bugun = gunAnahtari(simdi);
   if (kampanya.baslangic && bugun < kampanya.baslangic) return { gecerli: false, neden: 'Kampanya henüz başlamadı' };
@@ -210,26 +210,15 @@ function kampanyaGecerliMi(kampanya, { simdi = Date.now(), seviyeId } = {}) {
 }
 
 // "5 waffle alana 1 kruvasan" tipi sayaç: yeni sayaç değeri ve kazanılan hediye sayısı
-function sayacIlerlet(mevcut, eklenen, gereken) {
+export function sayacIlerlet(mevcut, eklenen, gereken) {
   const g = Math.max(1, Math.floor(sayi(gereken, 1)));
   const toplam = Math.max(0, Math.floor(sayi(mevcut))) + Math.max(0, Math.floor(sayi(eklenen)));
   return { yeniSayac: toplam % g, kazanilan: Math.floor(toplam / g) };
 }
 
-module.exports = {
-  VARSAYILAN_AYARLAR,
-  rastgeleKod,
-  gunAnahtari,
-  ayGun,
-  sayi,
-  ayarlariBirlestir,
-  siraliSeviyeler,
-  seviyeHesapla,
-  alisverisPuaniHesapla,
-  agirlikliSec,
-  parselDurumu,
-  oyunPuaniHesapla,
-  skorMakulMu,
-  kampanyaGecerliMi,
-  sayacIlerlet,
-};
+// İstanbul takvim günü numarası (UTC+3): veritabanı kuralları da aynı hesabı yapar
+export const GUN_MS = 86400000;
+export const TR_FARK_MS = 3 * 3600000;
+export function gunNo(zaman = Date.now()) {
+  return Math.floor((zaman + TR_FARK_MS) / GUN_MS);
+}
