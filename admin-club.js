@@ -1,6 +1,6 @@
 // Bella Club — yönetim paneli bölümü (admin.html içindeki "🍓 Bella Club" sekmesi)
 // Puan, kampanya, ödül, oyun, bahçe, seviye ve davet değerlerinin TAMAMI buradan yönetilir.
-import { db, auth, cagir, firebaseConfig, kulupAcik, guvenliMetin as g } from './club/firebase.js';
+import { db, auth, cagir, firebaseConfig, kulupAcik, girisEposta, kullaniciAdiGoster, guvenliMetin as g } from './club/firebase.js';
 import { initializeApp, getApps } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js';
 import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js';
 import { ref, onValue, set, update, remove, get, query, orderByKey, startAt, limitToLast } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js';
@@ -540,15 +540,17 @@ async function raporlarCiz(k) {
 function personelCiz(k) {
   const liste = Object.entries(D.personel);
   k.innerHTML = `<div class="bc-blok"><h3>Personel hesapları</h3><p class="aciklama"><b>Personel</b>: kasa ve garson ekranını kullanır (QR okutma, puan yükleme, kupon kullandırma). <b>Yönetici</b>: bu paneli de kullanır. Kaldırılan kişinin oturumu kapatılır.</p>
-    ${liste.length ? liste.map(([uid, p]) => `<div class="bc-liste-satir"><div class="emo">${p.rol === 'admin' ? '👑' : '🧑‍🍳'}</div><div class="bilgi"><b>${g(p.ad || p.email)}</b><span class="bc-etiket">${p.rol === 'admin' ? 'Yönetici' : 'Personel'}</span><small>${g(p.email)} · eklenme ${tarih(p.eklenme)}</small></div><button class="bc-btn tehlike" data-kaldir="${g(uid)}">Kaldır</button></div>`).join('') : '<div class="bc-bos">Panelden eklenmiş personel yok.</div>'}</div>
+    ${liste.length ? liste.map(([uid, p]) => `<div class="bc-liste-satir"><div class="emo">${p.rol === 'admin' ? '👑' : '🧑‍🍳'}</div><div class="bilgi"><b>${g(p.ad || p.email)}</b><span class="bc-etiket">${p.rol === 'admin' ? 'Yönetici' : 'Personel'}</span><small>Kullanıcı adı: ${g(kullaniciAdiGoster(p.email))} · eklenme ${tarih(p.eklenme)}</small></div><button class="bc-btn tehlike" data-kaldir="${g(uid)}">Kaldır</button></div>`).join('') : '<div class="bc-bos">Panelden eklenmiş personel yok.</div>'}</div>
     <div class="bc-blok"><h3>Yeni personel ekle</h3><div class="bc-form">
       <div class="bc-alan"><label>Ad</label><input type="text" id="ps-ad"></div>
-      <div class="bc-alan"><label>E-posta</label><input type="email" id="ps-email"></div>
+      <div class="bc-alan"><label>Kullanıcı adı</label><input type="text" id="ps-email" autocapitalize="none" placeholder="örn. kasa1"></div>
       <div class="bc-alan"><label>Şifre (en az 8 karakter)</label><input type="password" id="ps-sifre" autocomplete="new-password"></div>
       <div class="bc-alan"><label>Yetki</label><select id="ps-rol"><option value="personel">Personel (kasa/garson)</option><option value="admin">Yönetici</option></select></div></div>
       <div class="bc-butonlar"><button class="bc-btn" id="ps-ekle">Personeli ekle</button></div></div>`;
   $('#ps-ekle').onclick = (e) => calistir(e.target, async () => {
-    await personelEkle({ ad: $('#ps-ad').value.trim(), email: $('#ps-email').value.trim().toLowerCase(), sifre: $('#ps-sifre').value, rol: $('#ps-rol').value });
+    const kad = $('#ps-email').value.trim().toLowerCase();
+    if (!kad.includes('@') && !/^[a-z0-9._-]{3,30}$/.test(kad)) throw new Error('Kullanıcı adı 3-30 karakter olmalı; yalnızca harf, rakam, nokta, tire (Türkçe karakter olmadan).');
+    await personelEkle({ ad: $('#ps-ad').value.trim(), email: girisEposta(kad), sifre: $('#ps-sifre').value, rol: $('#ps-rol').value });
     $('#ps-sifre').value = '';
   }, 'Personel eklendi ✓ Şifreyi kendisine güvenli şekilde ilet.');
   k.onclick = (e) => {
@@ -560,7 +562,7 @@ function personelCiz(k) {
 // Personel hesabı sunucu fonksiyonu olmadan açılır: ikinci bir Firebase örneğiyle hesap oluşturulur,
 // böylece yöneticinin kendi oturumu kapanmaz. Yetki, veritabanı kurallarının izin verdiği şekilde yönetici tarafından yazılır.
 async function personelEkle({ ad, email, sifre, rol }) {
-  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw new Error('Geçerli bir e-posta gir.');
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw new Error('Geçerli bir kullanıcı adı gir.');
   if (sifre.length < 8) throw new Error('Şifre en az 8 karakter olmalı.');
   const ikincil = getApps().find((a) => a.name === 'personel-ekle') || initializeApp(firebaseConfig, 'personel-ekle');
   const ikAuth = getAuth(ikincil);
@@ -571,7 +573,7 @@ async function personelEkle({ ad, email, sifre, rol }) {
     if (e.code === 'auth/email-already-in-use') {
       // Hesap zaten varsa şifresiyle doğrulanıp yetki verilir
       try { uid = (await signInWithEmailAndPassword(ikAuth, email, sifre)).user.uid; } catch (_) {
-        throw new Error('Bu e-posta zaten kayıtlı ve şifre uyuşmuyor. Kişinin kendi şifresini gir.');
+        throw new Error('Bu kullanıcı adı zaten kayıtlı ve şifre uyuşmuyor. Kişinin kendi şifresini gir.');
       }
     } else if (e.code === 'auth/weak-password') throw new Error('Şifre çok zayıf.');
     else throw new Error('Hesap oluşturulamadı: ' + (e.message || e.code));

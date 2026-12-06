@@ -45,7 +45,7 @@
 <section class="giris gizli" id="giris">
   <div class="giris-logo"><img src="club/ikon-192.png" alt=""><h1>Bella Club Kasa</h1><p>Personel girişi</p></div>
   <div class="kart">
-    <div class="alan"><label for="e">E-posta</label><input class="girdi" id="e" type="email" autocomplete="username"></div>
+    <div class="alan"><label for="e">Kullanıcı adı</label><input class="girdi" id="e" type="text" autocomplete="username" autocapitalize="none"></div>
     <div class="alan"><label for="s">Şifre</label><input class="girdi" id="s" type="password" autocomplete="current-password"></div>
     <div class="hata" id="giris-hata"></div>
     <button class="btn tam" id="giris-btn">Giriş yap</button>
@@ -93,7 +93,7 @@
 <div class="toast" id="toast"></div>
 
 <script type="module">
-import { auth, db, cagir, guvenliMetin as g } from './club/firebase.js';
+import { auth, db, cagir, girisEposta, guvenliMetin as g } from './club/firebase.js';
 import { signInWithEmailAndPassword, onAuthStateChanged, signOut } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js';
 import { ref, get, onValue } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js';
 
@@ -113,8 +113,8 @@ $('#modal-kapat').onclick = modalKapat;
 // ---- Giriş ----
 $('#giris-btn').onclick = async () => {
   $('#giris-hata').textContent = '';
-  try { await signInWithEmailAndPassword(auth, $('#e').value.trim(), $('#s').value); }
-  catch (e) { $('#giris-hata').textContent = e.code === 'auth/too-many-requests' ? 'Çok fazla deneme, biraz bekleyin.' : 'E-posta veya şifre hatalı.'; }
+  try { await signInWithEmailAndPassword(auth, girisEposta($('#e').value), $('#s').value); }
+  catch (e) { $('#giris-hata').textContent = e.code === 'auth/too-many-requests' ? 'Çok fazla deneme, biraz bekleyin.' : 'Kullanıcı adı veya şifre hatalı.'; }
 };
 $('#s').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('#giris-btn').click(); });
 $('#cikis').onclick = () => signOut(auth);

@@ -183,8 +183,8 @@
   <div class="login-box">
     <div class="login-logo">Bellacone</div>
     <div class="login-sub">Garson Ekranı — Giriş Yap</div>
-    <label class="login-label">E-posta</label>
-    <input class="login-input" id="login-user" type="email" autocomplete="username" placeholder="personel@bellacone.com.tr" />
+    <label class="login-label">Kullanıcı adı</label>
+    <input class="login-input" id="login-user" type="text" autocomplete="username" autocapitalize="none" placeholder="kullanıcı adı" />
     <label class="login-label">Şifre</label>
     <input class="login-input" id="login-pass" type="password" autocomplete="current-password" placeholder="••••••••" />
     <button class="login-btn" id="login-btn" onclick="doLogin()">Giriş Yap</button>
@@ -300,7 +300,7 @@
 
 <script type="module">
   // Gerçek giriş: Firebase Authentication, "personel" veya "admin" yetkisi gerekir.
-  import { auth, db } from './club/firebase.js';
+  import { auth, db, girisEposta } from './club/firebase.js';
   import { signInWithEmailAndPassword, onAuthStateChanged, signOut } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js';
   import { ref, get } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js';
 
@@ -313,10 +313,10 @@
     const btn = document.getElementById('login-btn');
     btn.disabled = true;
     try {
-      await signInWithEmailAndPassword(auth, document.getElementById('login-user').value.trim(), document.getElementById('login-pass').value);
+      await signInWithEmailAndPassword(auth, girisEposta(document.getElementById('login-user').value), document.getElementById('login-pass').value);
       location.reload();
     } catch (e) {
-      hataGoster(e.code === 'auth/too-many-requests' ? 'Çok fazla deneme. Biraz sonra tekrar deneyin.' : 'E-posta veya şifre hatalı');
+      hataGoster(e.code === 'auth/too-many-requests' ? 'Çok fazla deneme. Biraz sonra tekrar deneyin.' : 'Kullanıcı adı veya şifre hatalı');
     } finally { btn.disabled = false; }
   };
   window.garsonCikis = () => signOut(auth).then(() => location.reload());

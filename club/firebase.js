@@ -65,6 +65,17 @@ export async function cagir(ad, veri = {}) {
   }
 }
 
+// Personel ve yönetici kullanıcı adıyla girer ("bellacone"). Firebase e-posta istediği için içeride e-postaya çevrilir.
+export const KULLANICI_ALANI = 'bellacone.com.tr';
+export function girisEposta(kullaniciAdi) {
+  const a = String(kullaniciAdi || '').trim().toLowerCase();
+  return a.includes('@') ? a : `${a}@${KULLANICI_ALANI}`;
+}
+export function kullaniciAdiGoster(eposta) {
+  const e = String(eposta || '');
+  return e.endsWith('@' + KULLANICI_ALANI) ? e.slice(0, -(KULLANICI_ALANI.length + 1)) : e;
+}
+
 export function guvenliMetin(s) {
   return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
