@@ -16,7 +16,7 @@
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body { background: var(--cream); color: var(--text); font-family: 'DM Sans', sans-serif; min-height: 100vh; }
 
-  .login-screen { position: fixed; inset: 0; background: var(--cream); display: flex; align-items: center; justify-content: center; z-index: 9999; }
+  .login-screen { position: fixed; inset: 0; background: var(--cream); display: none; align-items: center; justify-content: center; z-index: 9999; }
   .login-box { background: #fff; border: 1px solid var(--soft); border-radius: 20px; padding: 2rem; width: 100%; max-width: 340px; }
   .login-logo { font-size: 22px; font-weight: 600; color: var(--brown); margin-bottom: 4px; }
   .login-sub { font-size: 13px; color: var(--muted); margin-bottom: 1.5rem; }
@@ -224,8 +224,8 @@
     const btn = document.getElementById('login-btn');
     btn.disabled = true;
     try {
+      // Sayfa yenilenmez: oturum açılınca aşağıdaki onAuthStateChanged paneli açar
       await signInWithEmailAndPassword(auth, girisEposta(document.getElementById('login-user').value), document.getElementById('login-pass').value);
-      location.reload(); // veriler yetkili oturumla yeniden yüklensin
     } catch (e) {
       hataGoster(e.code === 'auth/too-many-requests' ? 'Çok fazla deneme. Biraz sonra tekrar deneyin.'
         : ['auth/invalid-credential', 'auth/wrong-password', 'auth/user-not-found', 'auth/invalid-email'].includes(e.code) ? 'Kullanıcı adı veya şifre hatalı'
@@ -241,6 +241,8 @@
     if (rol === 'admin') {
       ekran.style.display = 'none';
       document.getElementById('main-app').style.display = 'block';
+      // Panel kodu yetkili oturum hazır olunca veri yüklemeye başlar
+      if (!window.__adminHazir) { window.__adminHazir = true; window.dispatchEvent(new Event('admin-hazir')); }
     } else {
       hataGoster('Bu hesabın yönetici yetkisi yok.');
       // İlk kurulumda yetki verilecek hesabın kimliği (UID) görünsün
@@ -590,6 +592,9 @@
   // Ortak Firebase bağlantısı (giriş oturumu Bella Club ile paylaşılır)
   import { app, db } from './club/firebase.js';
 
+  // Yönetici girişi doğrulanana kadar bekle; böylece korumalı veriler (stok vb.) yetkili oturumla okunur
+  await new Promise((tamam) => (window.__adminHazir ? tamam() : window.addEventListener('admin-hazir', tamam, { once: true })));
+
   // ===== ÜRÜN GÖRSELİ SENKRONİZASYONU =====
   // Ürünler iki ayrı Firebase yolunda tutuluyor:
   //   menu/{katId}/urunler/{id}   → QR menü + lezzetler kart listesi
@@ -637,7 +642,8 @@
     if (picker) picker.click();
   };
 
-  document.addEventListener('DOMContentLoaded', function() {
+  // Giriş beklemesi yüzünden DOMContentLoaded kaçmış olabilir: sayfa hazırsa hemen çalıştır
+  (document.readyState === 'loading' ? (f) => document.addEventListener('DOMContentLoaded', f) : (f) => f())(function() {
     const picker = document.getElementById('global-foto-picker');
     if (!picker) return;
     picker.addEventListener('change', function(e) {

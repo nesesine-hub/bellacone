@@ -17,7 +17,7 @@
   body { background: var(--bg); color: var(--text); font-family: 'DM Sans', sans-serif; min-height: 100vh; }
 
   /* LOGIN */
-  .login-screen { position: fixed; inset: 0; background: var(--bg); display: flex; align-items: center; justify-content: center; z-index: 9999; }
+  .login-screen { position: fixed; inset: 0; background: var(--bg); display: none; align-items: center; justify-content: center; z-index: 9999; }
   .login-box { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 2rem; width: 100%; max-width: 340px; }
   .login-logo { font-size: 22px; font-weight: 600; color: var(--accent); margin-bottom: 4px; }
   .login-sub { font-size: 13px; color: var(--muted); margin-bottom: 1.5rem; }
@@ -313,8 +313,8 @@
     const btn = document.getElementById('login-btn');
     btn.disabled = true;
     try {
+      // Sayfa yenilenmez: oturum açılınca onAuthStateChanged ekranı açar
       await signInWithEmailAndPassword(auth, girisEposta(document.getElementById('login-user').value), document.getElementById('login-pass').value);
-      location.reload();
     } catch (e) {
       hataGoster(e.code === 'auth/too-many-requests' ? 'Çok fazla deneme. Biraz sonra tekrar deneyin.' : 'Kullanıcı adı veya şifre hatalı');
     } finally { btn.disabled = false; }
@@ -328,6 +328,7 @@
     if (rol === 'admin' || rol === 'personel') {
       ekran.style.display = 'none';
       document.getElementById('main-app').style.display = 'block';
+      if (!window.__personelHazir) { window.__personelHazir = true; window.dispatchEvent(new Event('personel-hazir')); }
     } else {
       hataGoster('Bu hesabın personel yetkisi yok.');
       await signOut(auth);
@@ -351,6 +352,9 @@
   import { ref, onValue, update, remove, push, set, get } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js';
   // Ortak Firebase bağlantısı (giriş oturumu ile)
   import { app, db } from './club/firebase.js';
+
+  // Personel girişi doğrulanana kadar bekle; korumalı veriler yetkili oturumla okunur
+  await new Promise((tamam) => (window.__personelHazir ? tamam() : window.addEventListener('personel-hazir', tamam, { once: true })));
 
   let allOrders = [];
   let allOnlineOrders = [];
