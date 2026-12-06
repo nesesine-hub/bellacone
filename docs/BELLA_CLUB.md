@@ -22,6 +22,15 @@ Bella Club, Bellacone'un üyelik, puan ve oyun uygulamasıdır.
 - Mevcut site verileri de korunur. Menü ve ayarlar herkese açık okunur, yalnızca admin yazar. Siparişleri müşteriler yalnızca **oluşturabilir**. Sipariş takip ekranı yalnızca aranan sipariş numarasını sorgular.
 - Tüm kasa ve yönetim işlemleri `club/islemLog` altında kayıt altındadır.
 
+## Ücretsiz plan (Spark) durumu
+
+Şu an site ücretsiz planda çalışıyor. `club/firebase.js` içinde `SUNUCU_ACIK = false`:
+- Veritabanı kuralları, Firebase Auth ile admin/garson girişi ve personel ekleme çalışır.
+- `/club/` ve `/kasa.html` "Çok yakında" gösterir.
+- Admin'deki Bella Club ayarları şimdiden düzenlenebilir.
+
+**Kulübü açmak için:** Blaze'e geç → `firebase deploy --only functions` → `SUNUCU_ACIK = true` yapıp push et → Admin → Bella Club → "Başlangıç ayarlarını yükle".
+
 ## İlk kurulum (sırayla)
 
 > Kurallar yayınlandığında eski şifreli admin/garson girişi çalışmaz. Yeni site dosyaları da kurallar olmadan güvensizdir. Bu yüzden 4. ve 5. adımları **arka arkaya** yap.

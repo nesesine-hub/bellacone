@@ -20,11 +20,29 @@ export const db = getDatabase(app);
 export const auth = getAuth(app);
 export const functions = getFunctions(app, 'europe-west1');
 
+// Cloud Functions yayında mı? Ücretsiz planda (Spark) fonksiyonlar çalışmaz.
+// Blaze'e geçip `firebase deploy --only functions` yapınca bunu true yap: Bella Club ve kasa açılır.
+export const SUNUCU_ACIK = false;
+
 // Yerel test: adres çubuğunda ?emulator=1 varsa (yalnızca localhost'ta) Firebase emülatörlerine bağlan
-if (['localhost', '127.0.0.1'].includes(location.hostname) && new URLSearchParams(location.search).has('emulator')) {
+const emulator = ['localhost', '127.0.0.1'].includes(location.hostname) && new URLSearchParams(location.search).has('emulator');
+if (emulator) {
   connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
   connectDatabaseEmulator(db, '127.0.0.1', 9000);
   connectFunctionsEmulator(functions, '127.0.0.1', 5001);
+}
+export const kulupAcik = SUNUCU_ACIK || emulator;
+
+// Sunucu gerektiren sayfa (<html data-sunucu-gerekli>) sunucu kapalıyken "yakında" ekranı gösterir ve sayfanın kodunu durdurur
+if (!kulupAcik && document.documentElement.hasAttribute('data-sunucu-gerekli')) {
+  document.body.innerHTML = `<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;font-family:system-ui,sans-serif;background:linear-gradient(160deg,#fde8ef,#fff8f0 55%,#e3f4ec)">
+    <div style="max-width:360px;background:#fff;border-radius:24px;padding:32px 24px;box-shadow:0 10px 40px rgba(212,79,130,.12)">
+      <img src="${location.pathname.includes('/club/') ? '' : 'club/'}ikon-192.png" alt="" style="width:84px;height:84px;border-radius:50%">
+      <h1 style="font-family:Georgia,serif;color:#5b3a3a;margin:14px 0 6px">Bella Club</h1>
+      <p style="color:#8a6b6b;line-height:1.5;margin:0">Çok yakında! 🍓<br>Puan kazan, çilek tarlanı büyüt, ödülleri topla.</p>
+      <a href="/" style="display:inline-block;margin-top:18px;color:#d44f82;font-weight:600;text-decoration:none">Bellacone'a dön →</a>
+    </div></div>`;
+  throw new Error('Bella Club henüz açılmadı (Cloud Functions kapalı).');
 }
 
 const HATA_MESAJLARI = {

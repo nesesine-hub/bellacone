@@ -1,6 +1,8 @@
 // Bella Club — yönetim paneli bölümü (admin.html içindeki "🍓 Bella Club" sekmesi)
 // Puan, kampanya, ödül, oyun, bahçe, seviye ve davet değerlerinin TAMAMI buradan yönetilir.
-import { db, cagir, guvenliMetin as g } from './club/firebase.js';
+import { db, auth, cagir, firebaseConfig, kulupAcik, guvenliMetin as g } from './club/firebase.js';
+import { initializeApp, getApps } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js';
+import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js';
 import { ref, onValue, set, update, remove, get, query, orderByKey, startAt, limitToLast } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js';
 
 const $ = (s, k = document) => k.querySelector(s);
@@ -138,11 +140,16 @@ const BOLUMLER = [
   ['uyeler', '👥 Üyeler'], ['raporlar', '📈 Raporlar'], ['personel', '🧑‍🍳 Personel'], ['bildirim', '🔔 Bildirim gönder'],
 ];
 
+// Sunucu fonksiyonu gerektiren işlemler: kulüp kapalıyken açık bir mesajla durur
+const sunucu = (ad, veri) => (kulupAcik ? cagir(ad, veri)
+  : Promise.reject(new Error('Bu işlem Bella Club açılınca (Blaze planı) çalışır.')));
+
 function kabuk() {
   const p = document.getElementById('panel-club');
   p.innerHTML = `
     <div class="bc-ust"><div><h2>🍓 Bella Club Yönetimi</h2><p>Puanlar, kampanyalar, ödüller ve oyunlar — tüm değerler buradan değiştirilir, anında uygulamaya yansır.</p></div>
       <a class="bc-btn ikincil" href="kasa.html" target="_blank" style="text-decoration:none">Kasa ekranını aç ↗</a></div>
+    ${kulupAcik ? '' : `<div class="bc-blok" style="background:#fff7e6;border-color:#f3d19c"><h3>Bella Club henüz müşterilere kapalı</h3><p class="aciklama" style="margin:0">Puanları sunucuda güvenle hesaplayan kısım için Firebase'in Blaze planı gerekiyor. O zamana kadar müşteri uygulaması ve kasa ekranı "Çok yakında" gösterir. Ayarları, ödülleri, kampanyaları ve personeli şimdiden hazırlayabilirsin; kulüp açılınca hepsi hazır olur.</p></div>`}
     <div class="bc-nav">${BOLUMLER.map(([id, ad]) => `<button data-bolum="${id}" class="${id === D.aktifBolum ? 'aktif' : ''}">${ad}</button>`).join('')}</div>
     <div id="bc-icerik"></div>`;
   p.querySelector('.bc-nav').onclick = (e) => {
@@ -196,7 +203,7 @@ async function genelCiz(k) {
     <div class="bc-blok"><h3>Üye uygulaması</h3><p class="aciklama">Müşterilerin Bella Club'a girdiği adres. QR kodunu masalara/kasaya koyabilirsin.</p>
       <code style="font-size:14px">${location.origin}${location.pathname.replace(/[^/]*$/, '')}club/</code></div>`;
   const vb = $('#bc-varsayilan');
-  if (vb) vb.onclick = (e) => calistir(e.target, () => cagir('varsayilanlariYukle'), 'Başlangıç ayarları yüklendi ✓');
+  if (vb) vb.onclick = (e) => calistir(e.target, () => sunucu('varsayilanlariYukle'), 'Başlangıç ayarları yüklendi ✓');
 
   const bugun = gun();
   const ay = bugun.slice(0, 7);
@@ -488,7 +495,7 @@ async function uyelerCiz(k) {
       <h3 style="margin-top:16px">Kuponlar</h3>${kupon.length ? `<table class="bc-tablo"><tr><th>Kupon</th><th>Kod</th><th>Durum</th><th>Son kullanma</th></tr>${kupon.map((c) => `<tr><td>${g(c.isim)}</td><td><code>${g(c.kod)}</code></td><td>${c.durum === 'kullanildi' ? 'Kullanıldı' : c.sonKullanma < Date.now() ? 'Süresi doldu' : 'Aktif'}</td><td>${tarih(c.sonKullanma)}</td></tr>`).join('')}</table>` : '<div class="bc-bos">Kupon yok.</div>'}
       <h3 style="margin-top:16px">Son hareketler</h3>${hareket.length ? `<table class="bc-tablo"><tr><th>Zaman</th><th>Açıklama</th><th>Hesap</th><th>Miktar</th></tr>${hareket.map((x) => `<tr><td>${tarih(x.zaman)}</td><td>${g(x.aciklama)}</td><td>${x.hesap}</td><td style="color:${x.miktar > 0 ? 'var(--green)' : 'var(--red)'};font-weight:600">${x.miktar > 0 ? '+' : ''}${bicim(x.miktar)}</td></tr>`).join('')}</table>` : '<div class="bc-bos">Hareket yok.</div>'}</div>`;
     d.scrollIntoView({ behavior: 'smooth' });
-    $('#pd-kaydet').onclick = (ev) => calistir(ev.target, () => cagir('puanDuzelt', { uid, hesap: $('#pd-hesap').value, miktar: Number($('#pd-miktar').value), aciklama: $('#pd-aciklama').value }), 'Düzeltme uygulandı ✓');
+    $('#pd-kaydet').onclick = (ev) => calistir(ev.target, () => sunucu('puanDuzelt', { uid, hesap: $('#pd-hesap').value, miktar: Number($('#pd-miktar').value), aciklama: $('#pd-aciklama').value }), 'Düzeltme uygulandı ✓');
   };
 }
 
@@ -541,13 +548,45 @@ function personelCiz(k) {
       <div class="bc-alan"><label>Yetki</label><select id="ps-rol"><option value="personel">Personel (kasa/garson)</option><option value="admin">Yönetici</option></select></div></div>
       <div class="bc-butonlar"><button class="bc-btn" id="ps-ekle">Personeli ekle</button></div></div>`;
   $('#ps-ekle').onclick = (e) => calistir(e.target, async () => {
-    await cagir('personelEkle', { ad: $('#ps-ad').value, email: $('#ps-email').value, sifre: $('#ps-sifre').value, rol: $('#ps-rol').value });
+    await personelEkle({ ad: $('#ps-ad').value.trim(), email: $('#ps-email').value.trim().toLowerCase(), sifre: $('#ps-sifre').value, rol: $('#ps-rol').value });
     $('#ps-sifre').value = '';
   }, 'Personel eklendi ✓ Şifreyi kendisine güvenli şekilde ilet.');
   k.onclick = (e) => {
     const b = e.target.closest('[data-kaldir]');
-    if (b && confirm('Bu kişinin yetkisi kaldırılsın mı?')) calistir(b, () => cagir('personelSil', { uid: b.dataset.kaldir }), 'Yetki kaldırıldı');
+    if (b && confirm('Bu kişinin yetkisi kaldırılsın mı?')) calistir(b, () => personelSil(b.dataset.kaldir), 'Yetki kaldırıldı');
   };
+}
+
+// Personel hesabı sunucu fonksiyonu olmadan açılır: ikinci bir Firebase örneğiyle hesap oluşturulur,
+// böylece yöneticinin kendi oturumu kapanmaz. Yetki, veritabanı kurallarının izin verdiği şekilde yönetici tarafından yazılır.
+async function personelEkle({ ad, email, sifre, rol }) {
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw new Error('Geçerli bir e-posta gir.');
+  if (sifre.length < 8) throw new Error('Şifre en az 8 karakter olmalı.');
+  const ikincil = getApps().find((a) => a.name === 'personel-ekle') || initializeApp(firebaseConfig, 'personel-ekle');
+  const ikAuth = getAuth(ikincil);
+  let uid;
+  try {
+    uid = (await createUserWithEmailAndPassword(ikAuth, email, sifre)).user.uid;
+  } catch (e) {
+    if (e.code === 'auth/email-already-in-use') {
+      // Hesap zaten varsa şifresiyle doğrulanıp yetki verilir
+      try { uid = (await signInWithEmailAndPassword(ikAuth, email, sifre)).user.uid; } catch (_) {
+        throw new Error('Bu e-posta zaten kayıtlı ve şifre uyuşmuyor. Kişinin kendi şifresini gir.');
+      }
+    } else if (e.code === 'auth/weak-password') throw new Error('Şifre çok zayıf.');
+    else throw new Error('Hesap oluşturulamadı: ' + (e.message || e.code));
+  } finally {
+    await signOut(ikAuth).catch(() => {});
+  }
+  const yeniRol = rol === 'admin' ? 'admin' : 'personel';
+  await set(ref(db, `roller/${uid}`), yeniRol);
+  await set(ref(db, `club/personel/${uid}`), { email, ad, rol: yeniRol, eklenme: Date.now(), ekleyen: auth.currentUser?.uid || '' });
+}
+
+async function personelSil(uid) {
+  if (uid === auth.currentUser?.uid) throw new Error('Kendi yetkini kaldıramazsın.');
+  await remove(ref(db, `roller/${uid}`));
+  await remove(ref(db, `club/personel/${uid}`));
 }
 
 // ---------- Bildirim ----------
@@ -560,7 +599,7 @@ function bildirimCiz(k) {
   $('#bl-gonder').onclick = (e) => {
     if (!confirm('Bildirim gönderilsin mi?')) return;
     calistir(e.target, async () => {
-      const r = await cagir('bildirimGonder', { baslik: $('#bl-baslik').value, mesaj: $('#bl-mesaj').value, seviye: $('#bl-seviye').value });
+      const r = await sunucu('bildirimGonder', { baslik: $('#bl-baslik').value, mesaj: $('#bl-mesaj').value, seviye: $('#bl-seviye').value });
       bildir(`${r.gonderilen} üyeye gönderildi ✓`);
       $('#bl-baslik').value = ''; $('#bl-mesaj').value = '';
     });

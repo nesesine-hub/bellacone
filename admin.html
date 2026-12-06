@@ -203,7 +203,9 @@
     <label class="login-label">Şifre</label>
     <input class="login-input" id="login-pass" type="password" autocomplete="current-password" placeholder="••••••••" />
     <button class="login-btn" id="login-btn" onclick="doLogin()">Giriş Yap</button>
+    <button class="login-btn" type="button" onclick="googleGiris()" style="margin-top:8px;background:#fff;color:#3c2a2a;border:1px solid #e5d6cf">Google ile giriş yap</button>
     <div class="login-error" id="login-error">E-posta veya şifre hatalı</div>
+    <div id="login-uid" style="display:none;margin-top:10px;font-size:11px;color:#8a7272;word-break:break-all"></div>
   </div>
 </div>
 
@@ -211,7 +213,7 @@
   // Gerçek giriş: Firebase Authentication + yalnızca "admin" yetkisi olan hesaplar.
   // Veritabanı kuralları da yetkisiz yazmayı reddeder; bu ekran yalnızca kapı değildir.
   import { auth, db } from './club/firebase.js';
-  import { signInWithEmailAndPassword, onAuthStateChanged, signOut } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js';
+  import { signInWithEmailAndPassword, signInWithPopup, GoogleAuthProvider, onAuthStateChanged, signOut } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js';
   import { ref, get } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js';
 
   const ekran = document.getElementById('login-screen');
@@ -229,6 +231,15 @@
       hataGoster(e.code === 'auth/too-many-requests' ? 'Çok fazla deneme. Biraz sonra tekrar deneyin.' : 'E-posta veya şifre hatalı');
     } finally { btn.disabled = false; }
   };
+  window.googleGiris = async function () {
+    hata.style.display = 'none';
+    try {
+      await signInWithPopup(auth, new GoogleAuthProvider());
+      location.reload();
+    } catch (e) {
+      if (e.code !== 'auth/popup-closed-by-user') hataGoster('Google ile giriş yapılamadı.');
+    }
+  };
   window.adminCikis = () => signOut(auth).then(() => location.reload());
   document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && ekran.style.display !== 'none') window.doLogin(); });
 
@@ -240,6 +251,9 @@
       document.getElementById('main-app').style.display = 'block';
     } else {
       hataGoster('Bu hesabın yönetici yetkisi yok.');
+      // İlk kurulumda yetki verilecek hesabın kimliği (UID) görünsün
+      const u = document.getElementById('login-uid');
+      u.textContent = 'Hesap kimliği: ' + k.uid; u.style.display = 'block';
       await signOut(auth);
     }
   });

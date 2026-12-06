@@ -5,7 +5,9 @@
 
     "roller": {
       "$uid": {
-        ".read": "auth != null && (auth.uid === $uid || root.child('roller').child(auth.uid).val() === 'admin')"
+        ".read": "auth != null && (auth.uid === $uid || root.child('roller').child(auth.uid).val() === 'admin')",
+        ".write": "auth != null && root.child('roller').child(auth.uid).val() === 'admin' && auth.uid !== $uid",
+        ".validate": "newData.val() === 'admin' || newData.val() === 'personel'"
       }
     },
 
@@ -105,7 +107,8 @@
         ".indexOn": ["zaman"]
       },
       "personel": {
-        ".read": "auth != null && root.child('roller').child(auth.uid).val() === 'admin'"
+        ".read": "auth != null && root.child('roller').child(auth.uid).val() === 'admin'",
+        "$uid": { ".write": "auth != null && root.child('roller').child(auth.uid).val() === 'admin' && auth.uid !== $uid" }
       },
       "aktiflik": {
         ".read": "auth != null && root.child('roller').child(auth.uid).val() === 'admin'"
