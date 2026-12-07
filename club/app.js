@@ -177,6 +177,13 @@ function formAc(mod) {
   $('#form-gorunum').classList.remove('gizli');
   $('#form-baslik').textContent = kayit ? 'Bella Club\'a katıl' : 'Tekrar hoş geldin';
   $('#form-alt').textContent = kayit ? 'Ücretsiz üye ol, ödüllerini toplamaya başla.' : 'Hesabına giriş yap.';
+  document.querySelectorAll('.kayit-alani').forEach((e) => e.classList.toggle('gizli', !kayit));
+  // Kayıtta önce form, Google seçeneği altta; girişte Google üstte
+  const form = $('#giris-form');
+  if (kayit) { form.insertBefore($('#google-ayrac'), $('#mod-degistir')); form.insertBefore($('#google-giris'), $('#mod-degistir')); }
+  else { form.prepend($('#google-ayrac')); form.prepend($('#google-giris')); }
+  $('#google-ayrac').textContent = kayit ? 'veya' : 'veya e-posta ile';
+  $('#google-giris').lastChild.textContent = kayit ? ' Google ile üye ol' : ' Google ile devam et';
   $('#email-kayit').classList.toggle('gizli', !kayit);
   $('#email-giris').classList.toggle('gizli', kayit);
   $('#sifre-unuttum').classList.toggle('gizli', kayit);
@@ -231,25 +238,78 @@ function yukleBantKontrol() {
   $('#yukle-bant').classList.toggle('gizli', uygulamaModu || Date.now() - kapali < 7 * 864e5);
 }
 yukleBantKontrol();
+// Tek ekranda üyelik: form bilgileri hesap açılmadan önce saklanır, oturum açılınca üyelik otomatik tamamlanır
+// (Google yönlendirmesinde sayfa yenilense bile kaybolmasın diye sessionStorage'da).
+const BEKLEYEN = 'bekleyenKayit';
+let otomatikKayit = false;
+function kayitBilgisi({ adZorunlu }) {
+  const ad = $('#f-ad').value.trim();
+  if (adZorunlu && ad.length < 2) throw new Error('Adını yaz.');
+  if (!$('#f-kvkk').checked) throw new Error('Devam etmek için Aydınlatma Metni onayı gerekli.');
+  const gun = $('#f-gun').value, ay = $('#f-ay').value;
+  return {
+    ad, dogumGunu: gun && ay ? `${ay}-${gun}` : null, davetKodu: $('#f-davet').value.trim().toUpperCase() || null,
+    kvkkOnay: true, pazarlamaIzni: $('#f-pazarlama').checked,
+  };
+}
 $('#google-giris').onclick = async () => {
   $('#giris-hata').textContent = '';
+  sessionStorage.removeItem(BEKLEYEN);
+  if (girisModu === 'kayit') {
+    try { sessionStorage.setItem(BEKLEYEN, JSON.stringify(kayitBilgisi({ adZorunlu: false }))); } catch (e) { $('#giris-hata').textContent = e.message; return; }
+  }
   const saglayici = new GoogleAuthProvider();
   try {
     if (uygulamaModu) await signInWithRedirect(auth, saglayici);
     else await signInWithPopup(auth, saglayici);
-  } catch (e) { $('#giris-hata').textContent = authHata(e); }
+  } catch (e) { sessionStorage.removeItem(BEKLEYEN); $('#giris-hata').textContent = authHata(e); }
 };
 getRedirectResult(auth).catch((e) => ($('#giris-hata').textContent = authHata(e)));
 
 $('#email-giris').onclick = () => islem($('#email-giris'), async () => {
   $('#giris-hata').textContent = '';
+  sessionStorage.removeItem(BEKLEYEN);
   try { await signInWithEmailAndPassword(auth, $('#g-email').value.trim(), $('#g-sifre').value); } catch (e) { $('#giris-hata').textContent = authHata(e); }
 });
 $('#email-kayit').onclick = () => islem($('#email-kayit'), async () => {
   $('#giris-hata').textContent = '';
+  let bilgi;
+  try { bilgi = kayitBilgisi({ adZorunlu: true }); } catch (e) { $('#giris-hata').textContent = e.message; return; }
+  if (!$('#g-email').value.trim()) { $('#giris-hata').textContent = 'E-posta adresini yaz.'; return; }
   if ($('#g-sifre').value.length < 8) { $('#giris-hata').textContent = 'Şifre en az 8 karakter olmalı.'; return; }
-  try { await createUserWithEmailAndPassword(auth, $('#g-email').value.trim(), $('#g-sifre').value); } catch (e) { $('#giris-hata').textContent = authHata(e); }
+  sessionStorage.setItem(BEKLEYEN, JSON.stringify(bilgi));
+  try { await createUserWithEmailAndPassword(auth, $('#g-email').value.trim(), $('#g-sifre').value); } catch (e) { sessionStorage.removeItem(BEKLEYEN); $('#giris-hata').textContent = authHata(e); }
 });
+$('#f-kvkk-ac').onclick = (e) => kvkkAc(e);
+
+// Oturum açıldı ama üyelik yok: formdan gelen bilgi varsa üyeliği hemen tamamla
+async function bekleyenKaydiTamamla(k) {
+  const ham = sessionStorage.getItem(BEKLEYEN);
+  if (!ham) return false;
+  sessionStorage.removeItem(BEKLEYEN);
+  const bilgi = JSON.parse(ham);
+  if (!bilgi.ad) bilgi.ad = k.displayName || '';
+  goster(['#acilis']);
+  otomatikKayit = true;
+  try {
+    await cagir('uyeOl', bilgi);
+    sessionStorage.removeItem('davet');
+    konfeti();
+    toast('Bella Club\'a hoş geldin! 🍓', 'basari');
+  } catch (e) {
+    // Bir sorun olursa (ör. geçersiz davet kodu) eksik bilgiyi tamamlama ekranında düzeltebilsin
+    $('#k-ad').value = bilgi.ad || '';
+    $('#k-davet').value = bilgi.davetKodu || '';
+    if (bilgi.dogumGunu) { $('#k-ay').value = bilgi.dogumGunu.slice(0, 2); $('#k-gun').value = bilgi.dogumGunu.slice(3); }
+    $('#k-kvkk').checked = true;
+    $('#k-pazarlama').checked = !!bilgi.pazarlamaIzni;
+    $('#kayit-hata').textContent = e.message;
+    goster(['#kayit-ekrani']);
+  } finally {
+    otomatikKayit = false;
+  }
+  return true;
+}
 $('#sifre-unuttum').onclick = async () => {
   const email = $('#g-email').value.trim();
   if (!email) { $('#giris-hata').textContent = 'Önce e-posta adresini yaz.'; return; }
@@ -259,8 +319,11 @@ $('#sifre-unuttum').onclick = async () => {
 // Kayıt formu
 (function kayitFormu() {
   const aylar = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
-  for (let i = 1; i <= 31; i++) $('#k-gun').insertAdjacentHTML('beforeend', `<option value="${String(i).padStart(2, '0')}">${i}</option>`);
-  aylar.forEach((a, i) => $('#k-ay').insertAdjacentHTML('beforeend', `<option value="${String(i + 1).padStart(2, '0')}">${a}</option>`));
+  for (const [gunSec, aySec] of [['#k-gun', '#k-ay'], ['#f-gun', '#f-ay']]) {
+    for (let i = 1; i <= 31; i++) $(gunSec).insertAdjacentHTML('beforeend', `<option value="${String(i).padStart(2, '0')}">${i}</option>`);
+    aylar.forEach((a, i) => $(aySec).insertAdjacentHTML('beforeend', `<option value="${String(i + 1).padStart(2, '0')}">${a}</option>`));
+  }
+  $('#f-davet').value = sessionStorage.getItem('davet') || '';
 })();
 
 $('#kayit-tamamla').onclick = () => islem($('#kayit-tamamla'), async () => {
@@ -303,6 +366,8 @@ onAuthStateChanged(auth, (k) => {
   dinle(`club/uyeler/${uid}`, (v) => {
     D.uye = v;
     if (!v) {
+      if (sessionStorage.getItem(BEKLEYEN)) { bekleyenKaydiTamamla(k); return; }
+      if (otomatikKayit) return; // üyelik tamamlanıyor
       goster(['#kayit-ekrani']);
       if (!$('#k-ad').value) $('#k-ad').value = k.displayName || '';
       if (!$('#k-davet').value) $('#k-davet').value = sessionStorage.getItem('davet') || '';
