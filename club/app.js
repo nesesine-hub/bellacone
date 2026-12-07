@@ -1,6 +1,6 @@
 // Bella Club — üye uygulaması
 import { db, auth, cagir, guvenliMetin as g } from './firebase.js';
-import { gunNo, seviyeHesapla } from './kurallar.js';
+import { gunNo, seviyeHesapla, siraliSeviyeler } from './kurallar.js';
 import { simdi } from './islemler.js';
 import { ref, onValue, query, limitToLast, update } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js';
 import {
@@ -132,6 +132,105 @@ const AUTH_HATA = {
 const authHata = (e) => (e.code in AUTH_HATA ? AUTH_HATA[e.code] : 'Giriş yapılamadı, tekrar dene.');
 
 const uygulamaModu = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+
+// ---------------- Karşılama ekranı ----------------
+// Avantaj kartları koda yazılmaz: admin panelindeki aktif kampanyalardan, yer kalırsa kulüp ayarlarından gelir.
+const KARSILAMA = { ayarlar: null, kampanyalar: null };
+onValue(ref(db, 'club/ayarlar'), (s) => { KARSILAMA.ayarlar = s.val() || {}; karsilamaCiz(); }, () => {});
+onValue(ref(db, 'club/kampanyalar'), (s) => { KARSILAMA.kampanyalar = s.val() || {}; karsilamaCiz(); }, () => {});
+
+const KAMPANYA_IKON = { bilgi: '✨', kupon: '🎟️', sayac: '🎁' };
+function karsilamaAvantajlari() {
+  const a = KARSILAMA.ayarlar || {};
+  const b = bugun();
+  const liste = Object.values(KARSILAMA.kampanyalar || {})
+    .filter((k) => k && k.aktif !== false && k.baslik && !(k.bitis && b > k.bitis))
+    .sort((x, y) => sayi(x.sira, 99) - sayi(y.sira, 99))
+    .map((k) => [KAMPANYA_IKON[k.tur] || '🍓', k.aciklama ? `${k.baslik} — ${k.aciklama}` : k.baslik]);
+  const ek = [];
+  const hg = a.hosgeldin || {};
+  if (hg.aktif !== false && String(hg.hediyeAciklama || '').trim()) ek.push(['🎁', `Üye olunca hoş geldin hediyesi: ${hg.hediyeAciklama}`]);
+  else if (hg.aktif !== false && sayi(hg.oyunPuani) > 0) ek.push(['🎁', `Üye olunca ${bicim(hg.oyunPuani)} hoş geldin puanı`]);
+  const dg = a.dogumGunu || {};
+  if (dg.aktif !== false && dg.hediyeAciklama) ek.push(['🎂', dg.hediyeAciklama]);
+  const bh = a.bahce || {};
+  if (bh.aktif !== false && sayi(bh.hasatPuani) > 0) ek.push(['🌱', `Çilek tarlanı büyüt, her hasatta ${bicim(bh.hasatPuani)} puan kazan`]);
+  const sev = siraliSeviyeler(a.seviyeler || {});
+  const ust = sev[sev.length - 1];
+  if (ust && sev.length > 1 && ust.avantajlar) ek.push(['👑', `${ust.isim}: ${ust.avantajlar}`]);
+  return [...liste, ...ek].slice(0, 4);
+}
+function karsilamaCiz() {
+  const a = KARSILAMA.ayarlar || {};
+  const gen = a.genel || {};
+  if (gen.slogan) $('#k-slogan').textContent = gen.slogan;
+  if (gen.kulupAdi) $('#k-baslik').textContent = `${gen.kulupAdi}'a hoş geldin`;
+  if (gen.tanitim) $('#k-tanitim').textContent = gen.tanitim;
+  $('#k-avantajlar').innerHTML = karsilamaAvantajlari().map(([ik, m]) => `<div class="k-avantaj"><span class="ik">${ik}</span><span>${g(m)}</span></div>`).join('');
+}
+
+let girisModu = 'kayit';
+function formAc(mod) {
+  girisModu = mod;
+  const kayit = mod === 'kayit';
+  $('#karsilama-gorunum').classList.add('gizli');
+  $('#form-gorunum').classList.remove('gizli');
+  $('#form-baslik').textContent = kayit ? 'Bella Club\'a katıl' : 'Tekrar hoş geldin';
+  $('#form-alt').textContent = kayit ? 'Ücretsiz üye ol, ödüllerini toplamaya başla.' : 'Hesabına giriş yap.';
+  $('#email-kayit').classList.toggle('gizli', !kayit);
+  $('#email-giris').classList.toggle('gizli', kayit);
+  $('#sifre-unuttum').classList.toggle('gizli', kayit);
+  $('#mod-degistir').textContent = kayit ? 'Zaten üye misin? Giriş yap' : 'Hesabın yok mu? Üye ol';
+  $('#g-sifre').autocomplete = kayit ? 'new-password' : 'current-password';
+  $('#giris-hata').textContent = '';
+  scrollTo({ top: 0 });
+}
+$('#k-uye-ol').onclick = () => formAc('kayit');
+$('#k-giris').onclick = () => formAc('giris');
+$('#mod-degistir').onclick = () => formAc(girisModu === 'kayit' ? 'giris' : 'kayit');
+$('#k-geri').onclick = () => { $('#form-gorunum').classList.add('gizli'); $('#karsilama-gorunum').classList.remove('gizli'); };
+
+// ---------------- Uygulamayı telefona ekle (PWA) ----------------
+let yuklemeIstegi = null;
+addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); yuklemeIstegi = e; });
+addEventListener('appinstalled', () => { yuklemeIstegi = null; $('#yukle-bant').classList.add('gizli'); toast('Bella Club telefonuna eklendi 🍓', 'basari'); });
+const ua = navigator.userAgent;
+const iosMu = /iphone|ipad|ipod/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+const uygulamaIciTarayici = /Instagram|FBAN|FBAV|FB_IAB|Line\/|TikTok|Twitter/i.test(ua);
+async function uygulamayiYukle() {
+  if (yuklemeIstegi) {
+    yuklemeIstegi.prompt();
+    try { await yuklemeIstegi.userChoice; } catch (_) { /* vazgeçildi */ }
+    yuklemeIstegi = null;
+    return;
+  }
+  const adim = (n, m) => `<div class="yukle-adim"><b class="no">${n}</b><span>${m}</span></div>`;
+  let icerik;
+  if (uygulamaIciTarayici) {
+    icerik = adim(1, 'Bu sayfa Instagram/Facebook içinde açıldı; buradan eklenemiyor.')
+      + adim(2, `Sağ üstteki <b>⋯</b> menüsünden <b>${iosMu ? "Safari'de aç" : 'Tarayıcıda aç'}</b>'a dokun.`)
+      + adim(3, 'Açılan sayfada <b>Uygulamayı telefonuna ekle</b>\'ye tekrar dokun.');
+  } else if (iosMu) {
+    icerik = adim(1, 'Alttaki <b>Paylaş</b> düğmesine dokun <span style="font-size:18px">⎋</span> (kare ve yukarı ok).')
+      + adim(2, 'Listeyi kaydır, <b>Ana Ekrana Ekle</b>\'yi seç.')
+      + adim(3, 'Sağ üstte <b>Ekle</b>\'ye dokun. Bella Club ikonu ana ekranında!');
+  } else {
+    icerik = adim(1, 'Sağ üstteki <b>⋮</b> menüsüne dokun.')
+      + adim(2, '<b>Uygulamayı yükle</b> veya <b>Ana ekrana ekle</b>\'yi seç.')
+      + adim(3, '<b>Yükle</b>\'ye dokun. Bella Club ikonu ana ekranında!');
+  }
+  modalAc('Telefonuna ekle', `${icerik}<p class="alt-yazi">Bella Club telefonunda uygulama gibi açılır; mağazadan indirmen gerekmez.</p>`);
+}
+if (uygulamaModu) $('#k-yukle').classList.add('gizli');
+$('#k-yukle').onclick = uygulamayiYukle;
+$('#bant-yukle').onclick = uygulamayiYukle;
+$('#bant-kapat').onclick = () => { localStorage.setItem('yukleBantKapali', String(Date.now())); $('#yukle-bant').classList.add('gizli'); };
+// Uygulama içinde, telefona eklememiş üyeye bant göster (kapatırsa 7 gün sonra tekrar)
+function yukleBantKontrol() {
+  const kapali = sayi(localStorage.getItem('yukleBantKapali'));
+  $('#yukle-bant').classList.toggle('gizli', uygulamaModu || Date.now() - kapali < 7 * 864e5);
+}
+yukleBantKontrol();
 $('#google-giris').onclick = async () => {
   $('#giris-hata').textContent = '';
   const saglayici = new GoogleAuthProvider();
@@ -194,7 +293,7 @@ onAuthStateChanged(auth, (k) => {
   D.kullanici = k;
   D.uye = null;
   D.girisYapildi = false;
-  if (!k) { goster(['#giris-ekrani']); return; }
+  if (!k) { goster(['#giris-ekrani']); $('#form-gorunum').classList.add('gizli'); $('#karsilama-gorunum').classList.remove('gizli'); return; }
   const uid = k.uid;
   // Herkese açık katalog
   dinle('club/ayarlar', (v) => { D.ayarlar = v || {}; ciz(); });
@@ -877,10 +976,7 @@ $('#davet-paylas').onclick = async () => {
   else { await navigator.clipboard.writeText(`${metin} ${link}`); toast('Davet linkin kopyalandı.', 'basari'); }
 };
 
-$('#ana-ekran').onclick = () => modalAc('Ana ekrana ekle', `
-  <div class="kurallar"><b>iPhone (Safari):</b> Alttaki <b>Paylaş</b> düğmesine dokun → <b>Ana Ekrana Ekle</b>.<br><br>
-  <b>Android (Chrome):</b> Sağ üstteki <b>⋮</b> menüsü → <b>Ana ekrana ekle</b> veya <b>Uygulamayı yükle</b>.</div>
-  <p class="alt-yazi">Bella Club, telefonunda uygulama gibi açılır.</p>`);
+$('#ana-ekran').onclick = uygulamayiYukle;
 
 const KVKK = `<div class="kurallar" style="max-height:50vh;overflow:auto">
   <b>Veri sorumlusu:</b> Bellacone.<br><br>

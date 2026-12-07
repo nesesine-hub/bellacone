@@ -360,3 +360,57 @@ h2.bolum a, h2.bolum button.link { font-family: var(--govde); font-size: 13px; c
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
+
+/* ---------- Karşılama (giriş öncesi tanıtım) ---------- */
+.karsilama {
+  min-height: 100vh; min-height: 100dvh; color: #fbeef0;
+  background:
+    radial-gradient(120% 60% at 50% 0%, rgba(212, 79, 130, .28), transparent 60%),
+    radial-gradient(90% 50% at 50% 100%, rgba(201, 164, 92, .14), transparent 70%),
+    linear-gradient(170deg, #4a1630 0%, #2f0d1e 55%, #22091a 100%);
+  padding: calc(28px + env(safe-area-inset-top)) 22px calc(28px + env(safe-area-inset-bottom));
+}
+.k-ic { max-width: 420px; margin: 0 auto; display: flex; flex-direction: column; align-items: center; text-align: center; animation: k-gir .5s ease both; }
+@keyframes k-gir { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+.k-logo {
+  width: 128px; height: 128px; border-radius: 50%; display: grid; place-items: center; margin-top: 8px;
+  background: radial-gradient(circle, rgba(255, 255, 255, .08), rgba(255, 255, 255, .02));
+  box-shadow: 0 0 0 1px rgba(217, 182, 109, .35), 0 0 0 9px rgba(255, 255, 255, .03), 0 18px 50px -12px rgba(0, 0, 0, .6);
+}
+.k-logo img { width: 104px; height: 104px; border-radius: 50%; object-fit: cover; box-shadow: 0 0 0 2px #d9b66d; background: #fff; }
+.k-logo.kucuk { width: 84px; height: 84px; }
+.k-logo.kucuk img { width: 68px; height: 68px; }
+.k-cizgi { width: 120px; height: 1px; margin: 26px 0 14px; background: linear-gradient(90deg, transparent, #d9b66d, transparent); }
+.k-slogan { color: #d9b66d; font-size: 11.5px; font-weight: 700; letter-spacing: 3px; text-transform: uppercase; }
+.k-baslik { font-family: var(--baslik); font-weight: 500; font-size: clamp(30px, 8.6vw, 38px); line-height: 1.1; margin: 14px 0 10px; color: #fff7f2; }
+.k-baslik.kucuk { font-size: 32px; margin-top: 16px; }
+.k-tanitim { margin: 0 0 22px; color: rgba(251, 238, 240, .72); font-size: 15px; line-height: 1.55; }
+.k-avantajlar { width: 100%; display: grid; gap: 10px; margin-bottom: 24px; }
+.k-avantaj {
+  display: flex; align-items: center; gap: 14px; text-align: left; padding: 13px 16px; border-radius: 16px;
+  background: rgba(255, 255, 255, .055); border: 1px solid rgba(255, 255, 255, .09); font-size: 14.5px; font-weight: 600; color: #fbeef0;
+}
+.k-avantaj .ik { flex: 0 0 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; font-size: 18px; background: rgba(217, 182, 109, .14); }
+.k-btn { width: 100%; border-radius: 999px; padding: 16px 20px; font-size: 16px; font-weight: 700; transition: transform .12s; }
+.k-btn:active { transform: scale(.97); }
+.k-btn.ana { border: none; color: #3a1424; background: linear-gradient(135deg, #e7c886, #c9a45c); box-shadow: 0 12px 30px -10px rgba(217, 182, 109, .65); }
+.k-btn.cerceve { margin-top: 12px; background: transparent; color: #fff7f2; border: 1px solid rgba(255, 255, 255, .22); }
+.k-yukle {
+  margin-top: 18px; display: inline-flex; align-items: center; gap: 8px; padding: 10px 16px; border-radius: 999px;
+  background: rgba(217, 182, 109, .1); border: 1px solid rgba(217, 182, 109, .3); color: #ecd29a; font-size: 14px; font-weight: 600;
+}
+.k-yukle.gizli { display: none; }
+.k-geri { align-self: flex-start; background: none; border: none; color: rgba(251, 238, 240, .75); font-size: 15px; font-weight: 600; padding: 4px 0; }
+.k-form { width: 100%; text-align: left; color: var(--metin); }
+.k-form .btn + .btn { margin-top: 0; }
+.k-form #email-giris, .k-form #email-kayit { margin-top: 4px; }
+.yukle-adim { display: flex; gap: 12px; align-items: flex-start; text-align: left; margin: 10px 0; font-size: 14.5px; line-height: 1.45; }
+.yukle-adim b.no { flex: 0 0 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: var(--pudra); color: var(--pembe-koyu); font-size: 13px; }
+
+/* Uygulama içi "telefonuna ekle" bandı */
+.yukle-bant { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; padding: 12px 14px; border-radius: var(--r); background: linear-gradient(135deg, #4a1630, #2f0d1e); color: #fbeef0; box-shadow: var(--golge); }
+.yukle-bant .ik { font-size: 24px; }
+.yukle-bant div { flex: 1; font-size: 13.5px; line-height: 1.35; }
+.yukle-bant div b { display: block; font-size: 14.5px; }
+.yukle-bant .btn { background: linear-gradient(135deg, #e7c886, #c9a45c); color: #3a1424; box-shadow: none; }
+.yukle-bant .kapat { background: none; border: none; color: rgba(251, 238, 240, .6); font-size: 18px; padding: 4px; }

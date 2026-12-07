@@ -1,6 +1,6 @@
 // Bella Club service worker: uygulama kabuğunu önbelleğe alır (hızlı açılış).
 // Puan, kupon gibi canlı veriler her zaman Firebase'den gelir; önbelleğe alınmaz.
-const SURUM = 'bella-club-v2';
+const SURUM = 'bella-club-v3';
 const KABUK = ['./', './index.html', './style.css', './app.js', './firebase.js', './islemler.js', './kurallar.js', './manifest.webmanifest', './ikon-192.png'];
 
 self.addEventListener('install', (e) => {
