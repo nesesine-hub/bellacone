@@ -4,6 +4,7 @@ import { db, auth, cagir, firebaseConfig, girisEposta, kullaniciAdiGoster, guven
 import { initializeApp, getApps } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js';
 import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js';
 import { ref, onValue, set, update, remove, get, query, orderByKey, startAt, limitToLast } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js';
+import { ayarlariBirlestir } from './club/kurallar.js';
 
 const $ = (s, k = document) => k.querySelector(s);
 const sayi = (v, d = 0) => (Number.isFinite(Number(v)) ? Number(v) : d);
@@ -127,7 +128,8 @@ function formOku(alanlar, kap, onEk = 'f') {
   return sonuc;
 }
 
-const ayar = (yol) => yolGetir(D.ayarlar || {}, yol);
+// Kaydedilmemiş alanlarda uygulamanın kullandığı varsayılan değer görünsün
+const ayar = (yol) => yolGetir(ayarlariBirlestir(D.ayarlar || {}), yol);
 const seviyeSecenekleri = () => Object.entries(D.ayarlar?.seviyeler || {}).sort((a, b) => sayi(a[1].minPuan) - sayi(b[1].minPuan)).map(([id, s]) => [id, s.isim]);
 const urunSecenekleri = () => Object.entries(D.ayarlar?.urunPuanlari || {}).sort((a, b) => sayi(a[1].sira, 99) - sayi(b[1].sira, 99)).map(([id, u]) => [id, u.isim]);
 const GUNLER = [['1', 'Pzt'], ['2', 'Sal'], ['3', 'Çar'], ['4', 'Per'], ['5', 'Cum'], ['6', 'Cmt'], ['0', 'Paz']];
