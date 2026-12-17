@@ -611,3 +611,4 @@ select.girdi option { color: #320d1e; background: #fff; }
 .cilek-ozet .cilek-sayi { font-family: var(--baslik); font-size: 40px; line-height: 1.1; color: var(--guclu); }
 .cilek-odul .ilerleme { margin: 8px 0 4px; }
 .cilek-odul .bilgi span { display: block; }
+.odul-grup { font-family: var(--baslik); font-size: 18px; margin: 18px 4px 10px; color: var(--guclu); }

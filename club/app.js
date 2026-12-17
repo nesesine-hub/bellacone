@@ -751,13 +751,17 @@ function magazaCiz() {
     <div class="kart" style="display:flex;justify-content:space-around;text-align:center;margin-bottom:12px">
       <div><div class="alt-yazi">Alışveriş puanı</div><strong style="font-family:var(--baslik);font-size:26px">${bicim(D.uye.alisverisPuani)}</strong></div>
       <div><div class="alt-yazi">Çilek</div><strong style="font-family:var(--baslik);font-size:26px">🍓 ${bicim(D.uye.cilek)}</strong></div>
-    </div>` + (liste.length ? liste.map(([id, o]) => {
-    const yeter = odulBakiye(o) >= sayi(o.puan);
-    return `<div class="kart odul">
+    </div>` + (liste.length ? [['puan', 'Alışveriş puanıyla'], ['cilek', '🍓 Çilekle']].map(([tur, baslik]) => {
+    const grup = liste.filter(([, o]) => (o.puanTuru === 'cilek' ? 'cilek' : 'puan') === tur);
+    if (!grup.length) return '';
+    return `<h3 class="odul-grup">${baslik}</h3>` + grup.map(([id, o]) => {
+      const yeter = odulBakiye(o) >= sayi(o.puan);
+      return `<div class="kart odul">
       <div class="emo">${g(o.emoji || '🎁')}</div>
       <div class="bilgi"><strong>${g(o.isim)}</strong><span>${g(o.aciklama || '')}</span><div class="puan-etiket">${bedelYazi(o)}</div></div>
       <button class="btn kucuk" data-odul="${g(id)}" ${yeter ? '' : 'disabled'}>Al</button>
     </div>`;
+    }).join('');
   }).join('') : '<div class="bos-durum"><span class="emo">🎁</span>Ödüller çok yakında burada.</div>');
 }
 
@@ -813,8 +817,8 @@ function gecmisCiz() {
 $('#qr-ac').onclick = () => {
   const u = D.uye;
   modalAc('Bella Club kartım', `
-    <div class="qr-kutu"><div class="qr">${qrSvg('BC:' + u.qr)}</div><strong style="font-family:var(--baslik);font-size:22px">${g(u.ad)}</strong><span class="seviye-rozet ${g(seviyeId())}">✦ ${g(seviyeBilgi().mevcut.isim)}</span></div>
-    <p class="alt-yazi" style="text-align:center">Kasada bu kodu okutarak puan kazan. Kuponlarını kullanmak için Kuponlarım'dan kuponun QR kodunu göster.</p>`);
+    <div class="qr-kutu"><div class="qr">${qrSvg('BC:' + u.qr)}</div><strong style="font-family:var(--baslik);font-size:22px">${g(u.ad)}</strong><div class="qr-kod-yazi">${g(String(u.qr || '').replace(/(.{4})(?=.)/g, '$1 '))}</div><span class="seviye-rozet ${g(seviyeId())}">✦ ${g(seviyeBilgi().mevcut.isim)}</span></div>
+    <p class="alt-yazi" style="text-align:center">Kasada bu kodu okutarak puan kazan. Kamera okuyamazsa kasiyer alttaki üyelik kodunu elle girebilir. Kuponlarını kullanmak için Kuponlarım'dan kuponun QR kodunu göster.</p>`);
 };
 
 // ---------------- Profil ----------------

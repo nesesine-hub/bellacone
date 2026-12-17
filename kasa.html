@@ -63,7 +63,7 @@
     <h2 class="bolum" style="margin-top:6px">Müşterinin QR kodunu okut</h2>
     <p class="alt-yazi" style="margin-top:-4px">Üyelik kartı → puan yükleme. Kupon QR'ı → kupon kullanımı.</p>
     <div class="tarayici"><div id="okuyucu"></div></div>
-    <div class="elle"><input class="girdi" id="elle-kod" placeholder="Kupon kodu (ör. K7M2QXA9)"><button class="btn" id="elle-btn">Bul</button></div>
+    <div class="elle"><input class="girdi" id="elle-kod" placeholder="Kupon ya da üyelik kodu"><button class="btn" id="elle-btn">Bul</button></div>
   </section>
 
   <!-- 2. Üye -->
@@ -137,7 +137,7 @@ async function okuyucuBaslat() {
     await D.okuyucu.start({ facingMode: 'environment' }, { fps: 10, qrbox: { width: 230, height: 230 } }, (metin) => kodOkundu(metin), () => {});
   } catch (_) {
     D.okuyucu = null;
-    $('#okuyucu').innerHTML = '<div style="color:#fff;padding:40px 20px;text-align:center;font-size:14px">Kamera açılamadı. Tarayıcıya kamera izni verin veya kupon kodunu aşağıya yazın.</div>';
+    $('#okuyucu').innerHTML = '<div style="color:#fff;padding:40px 20px;text-align:center;font-size:14px">Kamera açılamadı. Tarayıcıya kamera izni verin veya kupon ya da üyelik kodunu aşağıya yazın.</div>';
   }
 }
 async function okuyucuDurdur() {
@@ -155,6 +155,7 @@ async function kodOkundu(metin) {
     const m = String(metin).trim();
     if (m.startsWith('BCK:') || /^[A-Z2-9]{8}$/.test(m.toUpperCase())) await kuponAc(m.replace(/^BCK:/, '').toUpperCase());
     else if (m.startsWith('BC:')) await uyeAc(m);
+    else if (/^[A-Z2-9]{16}$/.test(m.toUpperCase().replace(/[\s-]/g, ''))) await uyeAc('BC:' + m.toUpperCase().replace(/[\s-]/g, '')); // kartta yazan üyelik kodu
     else { toast('Bu bir Bella Club kodu değil.', 'hata'); okuyucuBaslat(); }
   } catch (e) { toast(e.message, 'hata'); okuyucuBaslat(); }
   finally { D.mesgul = false; }
