@@ -8,7 +8,9 @@
 //   ya da yılda bir (doğum günü) oluşturabilir. Kuponu yalnızca personel "kullanıldı" yapar.
 // - Oyun puanı: üye kendisi ekleyebilir ama her artış günlük sayaçla eşleşmek zorunda; günlük toplam,
 //   admin panelindeki "günlük kazanç tavanı"nı geçemez. Gün, sunucu saatine göre (İstanbul) kontrol edilir.
+// - Çilek (tarla hasadı): oyun puanıyla aynı model; günlük toplam, admin → Bahçe → "günlük çilek toplama sınırı"nı geçemez.
 import { writeFileSync } from 'node:fs';
+import { VARSAYILAN_AYARLAR } from '../club/kurallar.js';
 
 const STAFF = "(auth != null && root.child('roller').child(auth.uid).exists())";
 const ADMIN = "(auth != null && root.child('roller').child(auth.uid).val() === 'admin')";
@@ -21,6 +23,7 @@ const sayac1 = (yeni, eski) => veya(`!${eski}.exists() && ${yeni}.val() === 1`, 
 const UYE_OLUSTUR = ve(
   "newData.child('alisverisPuani').val() === 0",
   "newData.child('oyunPuani').val() === 0",
+  "!newData.child('cilek').exists() || newData.child('cilek').val() === 0",
   "newData.child('toplamKazanilanAlisveris').val() === 0",
   "newData.child('alisverisSayisi').val() === 0",
   "newData.child('davetSayisi').val() === 0",
@@ -51,6 +54,22 @@ const OYUN_PUANI = ve(
     `data.exists() && ${NG}.child('gunNo').val() !== ${OG}.child('gunNo').val() && ${NG}.child('kazanc').val() === newData.val() - data.val()`,
   ),
 );
+// Çilek artışı = bugünkü çilek sayacının artışı. Eski üyelerde "cilek" alanı ve günlük sayaç olmayabilir (0 sayılır).
+const CILEK_ESKI = [['data.exists()', 'data.val()'], ['!data.exists()', '0']];
+const AYNI_GUN = `${OG}.child('gunNo').val() === ${NG}.child('gunNo').val() && ${OG}.child('cilek').exists()`;
+const CILEK_GUN_ESKI = [[AYNI_GUN, `${OG}.child('cilek').val()`], [`!(${AYNI_GUN})`, '0']];
+const CILEK = ve(
+  'newData.isNumber()', 'newData.val() >= 0',
+  veya(
+    STAFF,
+    '!data.exists() && newData.val() === 0',
+    'data.exists() && newData.val() <= data.val()',
+    ...CILEK_ESKI.flatMap(([ek, ev]) => CILEK_GUN_ESKI.map(([gk, gv]) =>
+      ve(ek, gk, `newData.val() > ${ev}`, `${NG}.child('cilek').val() - ${gv} === newData.val() - ${ev}`))),
+  ),
+);
+const SINIR = "root.child('club/ayarlar/bahce/gunlukCilekSiniri')";
+const CILEK_SINIRI = veya(`${SINIR}.isNumber() && newData.val() <= ${SINIR}.val()`, `!${SINIR}.isNumber() && newData.val() <= ${Number(VARSAYILAN_AYARLAR.bahce.gunlukCilekSiniri)}`);
 const ALISVERIS_PUANI = ve('newData.isNumber()', 'newData.val() >= 0', veya(STAFF, '!data.exists() && newData.val() === 0', 'data.exists() && newData.val() <= data.val()'));
 
 // ---- Kupon (üyenin kendisi oluşturuyorsa) ----
@@ -70,7 +89,8 @@ const ODUL_KUPONU = ve(
   `${C}.child('isim').val() === ${O}.child('isim').val()`,
   veya(
     `${O}.child('puanTuru').val() === 'oyun' && ${UN}.child('oyunPuani').val() === ${UO}.child('oyunPuani').val() - ${O}.child('puan').val()`,
-    `${O}.child('puanTuru').val() !== 'oyun' && ${UN}.child('alisverisPuani').val() === ${UO}.child('alisverisPuani').val() - ${O}.child('puan').val()`,
+    `${O}.child('puanTuru').val() === 'cilek' && ${UN}.child('cilek').val() === ${UO}.child('cilek').val() - ${O}.child('puan').val()`,
+    `${O}.child('puanTuru').val() !== 'oyun' && ${O}.child('puanTuru').val() !== 'cilek' && ${UN}.child('alisverisPuani').val() === ${UO}.child('alisverisPuani').val() - ${O}.child('puan').val()`,
   ),
   veya(`!${O}.child('stok').isNumber()`, ve(`${OSN}.val() <= ${O}.child('stok').val()`, sayac1(OSN, OSO))),
 );
@@ -154,6 +174,7 @@ const kural = {
           '.validate': veya(STAFF, `!data.exists() && ${UYE_OLUSTUR}`, `data.exists() && ${UYE_GUNCELLE}`),
           alisverisPuani: { '.validate': ALISVERIS_PUANI },
           oyunPuani: { '.validate': OYUN_PUANI },
+          cilek: { '.validate': CILEK },
           tohum: { '.validate': 'newData.isNumber() && newData.val() >= 0' },
           ad: { '.validate': 'newData.isString() && newData.val().length <= 60' },
           sayaclar: { $k: { '.validate': STAFF } },
@@ -177,6 +198,7 @@ const kural = {
           '.validate': "newData.hasChildren(['gunNo', 'kazanc'])",
           gunNo: { '.validate': 'newData.isNumber() && (newData.val() === data.val() || ((!data.exists() || newData.val() > data.val()) && newData.val() * 86400000 - 10800000 <= now && now < newData.val() * 86400000 + 75600000))' },
           kazanc: { '.validate': "newData.isNumber() && newData.val() >= 0 && newData.val() <= root.child('club/ayarlar/oyunlar/gunlukKazancTavani').val() && (newData.parent().child('gunNo').val() !== data.parent().child('gunNo').val() || newData.val() >= data.val())" },
+          cilek: { '.validate': ve('newData.isNumber()', 'newData.val() >= 0', CILEK_SINIRI, "newData.parent().child('gunNo').val() !== data.parent().child('gunNo').val() || !data.exists() || newData.val() >= data.val()") },
         },
       },
       bahceler: { $uid: { '.read': OWN, '.write': `${OWN} || ${STAFF}` } },

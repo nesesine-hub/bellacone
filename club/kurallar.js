@@ -36,43 +36,15 @@ export const VARSAYILAN_AYARLAR = {
     gerekenSulama: 3,
     sulamaAraligiSaat: 4,
     gunlukSulamaHakki: 6,
-    hasatPuani: 60,
+    hasatCilek: 1, // her hasatta kazanılan çilek
+    gunlukCilekSiniri: 3, // bir günde en fazla toplanabilecek çilek (hile koruması da budur)
     yeniUyeTohum: 3,
     alisverisBasinaTohum: 1,
-    tohumFiyatiOyunPuani: 40,
   },
-  oyunlar: {
-    gunlukToplamLimit: 300,
-    gunlukKazancTavani: 800, // bir günde TÜM kaynaklardan (oyun, hasat, çark, kutu, giriş, hoş geldin) en fazla oyun puanı — hile tavanı
-    hafiza: { aktif: true, isim: 'Waffle Hafıza', puanCarpani: 1, oyunBasiMax: 60, gunlukLimit: 120, minSureSn: 8 },
-    toplama: { aktif: true, isim: 'Çilek Toplama', puanCarpani: 1, oyunBasiMax: 60, gunlukLimit: 120, minSureSn: 15 },
-    eslestirme: { aktif: true, isim: 'Çilek Eşleştirme', puanCarpani: 1, oyunBasiMax: 60, gunlukLimit: 120, minSureSn: 10 },
-    cark: {
-      aktif: true,
-      isim: 'Günlük Şans Çarkı',
-      dilimler: {
-        d1: { etiket: '10 Puan', tur: 'oyunPuani', miktar: 10, agirlik: 30 },
-        d2: { etiket: '25 Puan', tur: 'oyunPuani', miktar: 25, agirlik: 20 },
-        d3: { etiket: '1 Tohum', tur: 'tohum', miktar: 1, agirlik: 25 },
-        d4: { etiket: '50 Puan', tur: 'oyunPuani', miktar: 50, agirlik: 8 },
-        d5: { etiket: '2 Tohum', tur: 'tohum', miktar: 2, agirlik: 10 },
-        d6: { etiket: 'Pas', tur: 'bos', miktar: 0, agirlik: 7 },
-      },
-    },
-    kutu: {
-      aktif: true,
-      isim: 'Sürpriz Hediye Kutusu',
-      icerik: {
-        k1: { etiket: '15 Puan', tur: 'oyunPuani', miktar: 15, agirlik: 40 },
-        k2: { etiket: '1 Tohum', tur: 'tohum', miktar: 1, agirlik: 35 },
-        k3: { etiket: '40 Puan', tur: 'oyunPuani', miktar: 40, agirlik: 15 },
-        k4: { etiket: '3 Tohum', tur: 'tohum', miktar: 3, agirlik: 10 },
-      },
-    },
-  },
-  gunlukGiris: { aktif: true, oyunPuani: 10, tohum: 0 },
+  oyunlar: { gunlukKazancTavani: 800 }, // eski "tarla puanı" için; artık kullanılmıyor (veritabanı kuralı okuyor)
+  gunlukGiris: { aktif: true, tohum: 1 },
   davet: { aktif: true, davetEdenPuan: 150, davetEdilenPuan: 100, kisiBasiMaxDavet: 20 },
-  hosgeldin: { aktif: true, oyunPuani: 50, hediyeAciklama: '', gecerlilikGun: 30 },
+  hosgeldin: { aktif: true, hediyeAciklama: '', gecerlilikGun: 30 },
   dogumGunu: { aktif: true, hediyeAciklama: 'Doğum gününe özel ücretsiz tatlı', gecerlilikGun: 7 },
 };
 

@@ -73,7 +73,7 @@
         <div style="flex:1"><div style="font-family:var(--baslik);font-size:26px;font-weight:600" id="u-ad"></div><span class="seviye-rozet" id="u-seviye"></span></div>
         <button class="btn kucuk ikincil" id="yeni-musteri">Yeni müşteri</button></div>
       <div class="bakiyeler"><div class="bakiye" style="background:var(--krem)"><div class="etiket">Alışveriş puanı</div><div class="deger" id="u-alisveris">0</div></div>
-        <div class="bakiye" style="background:var(--krem)"><div class="etiket">Tarla puanı</div><div class="deger" id="u-oyun">0</div></div></div>
+        <div class="bakiye" style="background:var(--krem)"><div class="etiket">🍓 Çilek</div><div class="deger" id="u-oyun">0</div></div></div>
       <div id="u-dg"></div>
     </div>
 
@@ -180,7 +180,7 @@ function uyeCiz() {
   $('#u-seviye').textContent = '✦ ' + u.seviyeAdi;
   $('#u-seviye').className = 'seviye-rozet ' + u.seviye;
   $('#u-alisveris').textContent = bicim(u.alisverisPuani);
-  $('#u-oyun').textContent = bicim(u.oyunPuani);
+  $('#u-oyun').textContent = bicim(u.cilek);
   $('#u-dg').innerHTML = u.dogumGunuBugun ? '<div class="dg">🎂 Bugün müşterinin doğum günü! Doğum günü kuponu varsa aşağıda görünür.</div>' : '';
   $('#u-kuponlar').innerHTML = u.kuponlar.length ? u.kuponlar.map((k) => `<div class="k-satir"><div><b>${g(k.isim)}</b><small>${g(k.kod)} · son gün ${tarih(k.sonKullanma)}${k.kosullar ? ' · ' + g(k.kosullar) : ''}</small></div><button class="btn kucuk" data-kupon="${g(k.kod)}">Kullan</button></div>`).join('') : '<div class="alt-yazi">Aktif kupon yok.</div>';
   $('#u-sayac-baslik').classList.toggle('gizli', !u.sayaclar.length);

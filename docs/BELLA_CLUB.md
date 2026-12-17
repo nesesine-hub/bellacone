@@ -21,7 +21,7 @@ Bella Club Cloud Functions kullanmaz; ücretsiz planda çalışır. İşlemler t
   - Kampanyanın kişi başı ve toplam sınırı sayılıyorsa.
   - İlk üyelikte (hoş geldin) ya da yılda bir kez (doğum günü).
 - Kuponu yalnızca kasa "kullanıldı" yapar. Süresi dolan kupon kullanılamaz.
-- **Tarla puanı** (veritabanında `oyunPuani`: hasat, giriş ve hoş geldin bonusu) üyenin cihazında hesaplanır. Bu yüzden bir günde kazanılabilecek toplam, admin → 🛡️ Puan tavanı → **Günlük en fazla tarla puanı** ile sınırlıdır. Bilgili biri hile yapsa bile günde bu tavandan fazlasını alamaz. Gün sunucu saatine göre (İstanbul) sayılır.
+- **🍓 Çilek** (veritabanında `cilek`): tarlada her hasatta kazanılır (admin → 🍓 Çilek tarlası → **Her hasatta kaç çilek**) ve ödül mağazasında "Neyle alınır: Çilek" seçilen ödüllere harcanır; bu ödüller tarladaki 🎁 Ödüller penceresinde de listelenir. Hasat üyenin cihazında hesaplandığı için bir günde toplanabilecek çilek **Günde en fazla kaç çilek** ile sınırlıdır (varsayılan 3). Veritabanı kuralı bu sınırı ayrıca denetler; hile yapan biri de günde bundan fazlasını alamaz. Gün sunucu saatine göre (İstanbul) sayılır. Eski "tarla puanı" (`oyunPuani`) artık verilmiyor ve hiçbir yerde gösterilmiyor; yalnızca eski kayıtlarda duruyor.
 - Her alışveriş tek kullanımlık `istekId` ile kaydedilir; aynı fiş iki kez işlenemez.
 - Davet bonusu, davet edilen kişinin kasadaki ilk alışverişinden sonra iki tarafa verilir. Kişi başı davet sınırı vardır.
 - Hesabını silip yeniden açan kişi hoş geldin, davet ve doğum günü hediyesini tekrar alamaz (`uyeKayit`).
@@ -55,7 +55,7 @@ Bella Club Cloud Functions kullanmaz; ücretsiz planda çalışır. İşlemler t
 
 | Yol | İçerik | Kim yazar |
 |---|---|---|
-| `ayarlar` | ürün puanları, seviyeler, bahçe, puan tavanı (oyunlar.gunlukKazancTavani), davet, hoş geldin, doğum günü, günlük giriş | Admin paneli |
+| `ayarlar` | ürün puanları, seviyeler, bahçe ve çilek sınırı (bahce.hasatCilek, bahce.gunlukCilekSiniri), davet, hoş geldin, doğum günü, günlük giriş | Admin paneli |
 | `oduller`, `kampanyalar` | ödül mağazası ve kampanyalar | Admin paneli |
 | `uyeler/{uid}` | profil, bakiyeler, sayaçlar, bildirim tercihleri | Üye (kurallarla sınırlı), kasa |
 | `uyeKayit/{uid}` | ilk üyelik zamanı, son doğum günü hediyesi yılı (silinmez) | Üye (yalnızca ekleme) |

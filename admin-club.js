@@ -136,7 +136,7 @@ const yeniId = (isim) => (isim || 'kayit').toLocaleLowerCase('tr').replace(/ç/g
 // ---------- Kabuk ----------
 const BOLUMLER = [
   ['genel', '📊 Genel bakış'], ['urunler', '🧇 Ürün puanları'], ['oduller', '🎁 Ödül mağazası'], ['kampanyalar', '📣 Kampanyalar'],
-  ['seviyeler', '💎 VIP seviyeler'], ['bahce', '🌱 Bahçe'], ['oyunlar', '🛡️ Puan tavanı'], ['hediyeler', '💌 Davet & hediyeler'],
+  ['seviyeler', '💎 VIP seviyeler'], ['bahce', '🍓 Çilek tarlası'], ['hediyeler', '💌 Davet & hediyeler'],
   ['uyeler', '👥 Üyeler'], ['raporlar', '📈 Raporlar'], ['personel', '🧑‍🍳 Personel'], ['bildirim', '🔔 Bildirim gönder'],
 ];
 
@@ -146,7 +146,7 @@ const sunucu = cagir;
 function kabuk() {
   const p = document.getElementById('panel-club');
   p.innerHTML = `
-    <div class="bc-ust"><div><h2>🍓 Bella Club Yönetimi</h2><p>Puanlar, kampanyalar, ödüller ve oyunlar — tüm değerler buradan değiştirilir, anında uygulamaya yansır.</p></div>
+    <div class="bc-ust"><div><h2>🍓 Bella Club Yönetimi</h2><p>Puanlar, kampanyalar, ödüller ve çilek tarlası — tüm değerler buradan değiştirilir, anında uygulamaya yansır.</p></div>
       <a class="bc-btn ikincil" href="kasa.html" target="_blank" style="text-decoration:none">Kasa ekranını aç ↗</a></div>
     <div class="bc-nav">${BOLUMLER.map(([id, ad]) => `<button data-bolum="${id}" class="${id === D.aktifBolum ? 'aktif' : ''}">${ad}</button>`).join('')}</div>
     <div id="bc-icerik"></div>`;
@@ -169,13 +169,13 @@ function ciz() {
   }
   ({
     genel: genelCiz, urunler: urunlerCiz, oduller: odullerCiz, kampanyalar: kampanyalarCiz, seviyeler: seviyelerCiz, bahce: bahceCiz,
-    oyunlar: oyunlarCiz, hediyeler: hediyelerCiz, uyeler: uyelerCiz, raporlar: raporlarCiz, personel: personelCiz, bildirim: bildirimCiz,
+    hediyeler: hediyelerCiz, uyeler: uyelerCiz, raporlar: raporlarCiz, personel: personelCiz, bildirim: bildirimCiz,
   })[D.aktifBolum](k);
 }
 
 // Ayar formu kaydet (club/ayarlar altında bir dal)
-function ayarBlogu(k, { baslik, aciklama, alanlar, dal }) {
-  const id = 'blk-' + dal.replace(/\W/g, '');
+function ayarBlogu(k, { baslik, aciklama, alanlar, dal, blokId }) {
+  const id = blokId || 'blk-' + dal.replace(/\W/g, '');
   k.insertAdjacentHTML('beforeend', `<div class="bc-blok" id="${id}"><h3>${baslik}</h3>${aciklama ? `<p class="aciklama">${aciklama}</p>` : ''}
     ${formHtml(alanlar, ayar(dal) || {}, id)}<div class="bc-butonlar"><button class="bc-btn" data-kaydet>Kaydet</button></div></div>`);
   const blok = document.getElementById(id);
@@ -186,15 +186,13 @@ function ayarBlogu(k, { baslik, aciklama, alanlar, dal }) {
 async function genelCiz(k) {
   const s = D.istatistik || {};
   k.innerHTML = `
-    ${!D.ayarlar ? `<div class="bc-uyari"><b>İlk kurulum:</b> Bella Club ayarları boş. Aşağıdaki düğme, promptta belirlenen başlangıç değerlerini (ürün puanları, seviyeler, oyun limitleri) ve örnek ödülleri yükler. Hepsini sonra buradan değiştirebilirsin.<div class="bc-butonlar"><button class="bc-btn" id="bc-varsayilan">Başlangıç ayarlarını yükle</button></div></div>` : ''}
+    ${!D.ayarlar ? `<div class="bc-uyari"><b>İlk kurulum:</b> Bella Club ayarları boş. Aşağıdaki düğme, promptta belirlenen başlangıç değerlerini (ürün puanları, seviyeler, tarla ayarları) ve örnek ödülleri yükler. Hepsini sonra buradan değiştirebilirsin.<div class="bc-butonlar"><button class="bc-btn" id="bc-varsayilan">Başlangıç ayarlarını yükle</button></div></div>` : ''}
     <div class="bc-kartlar">
       <div class="bc-stat"><span>Toplam üye</span><b id="bc-toplam-uye">…</b></div>
       <div class="bc-stat"><span>Bugün aktif</span><b id="bc-gunluk-aktif">…</b></div>
       <div class="bc-stat"><span>Bu ay aktif</span><b id="bc-aylik-aktif">…</b></div>
       <div class="bc-stat"><span>Dağıtılan alışveriş puanı</span><b>${bicim(s.dagitilan_alisveris)}</b></div>
       <div class="bc-stat"><span>Harcanan alışveriş puanı</span><b>${bicim(s.harcanan_alisveris)}</b></div>
-      <div class="bc-stat"><span>Dağıtılan tarla puanı</span><b>${bicim(s.dagitilan_oyun)}</b></div>
-      <div class="bc-stat"><span>Harcanan tarla puanı</span><b>${bicim(s.harcanan_oyun)}</b></div>
       <div class="bc-stat"><span>Kullanılan kupon</span><b>${bicim(s.kullanilanKupon)}</b></div>
     </div>
     <div class="bc-blok"><h3>Son işlemler</h3><p class="aciklama">Kasada ve panelde yapılan tüm puan, kupon ve personel işlemleri kayıt altındadır.</p><div id="bc-log" class="bc-bos">Yükleniyor…</div></div>
@@ -263,7 +261,7 @@ const urunSatir = (id, u) => `<tr data-id="${g(id)}"><td style="width:70px"><inp
 // ---------- Ödüller ----------
 const ODUL_ALANLARI = () => [
   { a: 'isim', l: 'Ödül adı', t: 'metin', p: 'Ücretsiz Kahve' }, { a: 'emoji', l: 'Emoji', t: 'metin', p: '☕' },
-  { a: 'puan', l: 'Gerekli puan', t: 'sayi' }, { a: 'puanTuru', l: 'Hangi puanla', t: 'secim', s: [['alisveris', 'Alışveriş puanı'], ['oyun', 'Tarla puanı']] },
+  { a: 'puan', l: 'Bedeli (puan ya da çilek sayısı)', t: 'sayi' }, { a: 'puanTuru', l: 'Neyle alınır', t: 'secim', s: [['alisveris', 'Alışveriş puanı'], ['cilek', '🍓 Çilek (tarlada da görünür)']] },
   { a: 'stok', l: 'Stok', t: 'sayi', bos: 'null', y: 'Boş = sınırsız' }, { a: 'gecerlilikGun', l: 'Kupon geçerliliği (gün)', t: 'sayi' },
   { a: 'sira', l: 'Sıra', t: 'sayi' }, { a: 'aktif', l: 'Mağazada göster', t: 'onay', v: true },
   { a: 'aciklama', l: 'Açıklama', t: 'uzun' }, { a: 'kosullar', l: 'Kullanım koşulları', t: 'uzun', y: 'Kupon ekranında müşteriye gösterilir.' },
@@ -273,10 +271,10 @@ const ODUL_ALANLARI = () => [
 async function odullerCiz(k) {
   const stok = (await get(ref(db, 'club/odulStok')).catch(() => null))?.val() || {};
   const liste = Object.entries(D.oduller).sort((a, b) => sayi(a[1].sira, 99) - sayi(b[1].sira, 99));
-  k.innerHTML = `<div class="bc-blok"><h3>Ödül mağazası</h3><p class="aciklama">Müşteriler puanlarını bu ödüllere çevirir; her ödül tek kullanımlık QR kuponu olarak verilir.</p>
+  k.innerHTML = `<div class="bc-blok"><h3>Ödül mağazası</h3><p class="aciklama">Müşteriler puanlarını ya da tarlada topladıkları 🍓 çilekleri bu ödüllere çevirir; her ödül tek kullanımlık QR kuponu olarak verilir. "Neyle alınır: Çilek" seçilen ödüller tarladaki 🎁 Ödüller penceresinde de görünür.</p>
     ${liste.length ? liste.map(([id, o]) => `<div class="bc-liste-satir"><div class="emo">${g(o.emoji || '🎁')}</div>
       <div class="bilgi"><b>${g(o.isim)}</b>${o.aktif === false ? '<span class="bc-etiket gri">Pasif</span>' : '<span class="bc-etiket yesil">Aktif</span>'}
-      <small>${bicim(o.puan)} ${o.puanTuru === 'oyun' ? 'tarla' : 'alışveriş'} puanı · ${o.stok === null || o.stok === undefined || o.stok === '' ? 'sınırsız' : `${bicim(sayi(o.stok) - sayi(stok[id]))} / ${bicim(o.stok)} stok kaldı`} · ${sayi(o.gecerlilikGun, 30)} gün geçerli · ${bicim(stok[id])} kez alındı</small></div>
+      <small>${o.puanTuru === 'cilek' ? `${bicim(o.puan)} 🍓 çilek` : `${bicim(o.puan)} ${o.puanTuru === 'oyun' ? 'tarla' : 'alışveriş'} puanı`} · ${o.stok === null || o.stok === undefined || o.stok === '' ? 'sınırsız' : `${bicim(sayi(o.stok) - sayi(stok[id]))} / ${bicim(o.stok)} stok kaldı`} · ${sayi(o.gecerlilikGun, 30)} gün geçerli · ${bicim(stok[id])} kez alındı</small></div>
       <button class="bc-btn ikincil" data-duzenle="${g(id)}">Düzenle</button></div>`).join('') : '<div class="bc-bos">Henüz ödül yok.</div>'}
     <div class="bc-butonlar"><button class="bc-btn" data-duzenle="">+ Yeni ödül</button></div></div><div id="bc-odul-form"></div>`;
   k.onclick = (e) => {
@@ -386,10 +384,18 @@ function seviyelerCiz(k) {
 function bahceCiz(k) {
   k.innerHTML = '';
   ayarBlogu(k, {
-    baslik: '🌱 Bella Garden — çilek tarlası', dal: 'bahce',
-    aciklama: 'Müşteri tohum eker, sular, olgunlaşınca hasat eder ve tarla puanı kazanır. Tüm süreler ve ödüller buradan ayarlanır.',
+    baslik: '🍓 Çilek toplama', dal: 'bahce',
+    aciklama: 'Müşteri her hasatta çilek toplar, çileklerini "Ödüller" sekmesinde <b>Neyle alınır: Çilek</b> seçtiğin ödüllere çevirir. Günlük sınır hileye karşı da korumadır: kimse bir günde bundan fazla çilek toplayamaz.',
     alanlar: [
-      { a: 'aktif', l: 'Bahçe açık', t: 'onay' },
+      { a: 'hasatCilek', l: 'Her hasatta kaç çilek', t: 'sayi' },
+      { a: 'gunlukCilekSiniri', l: 'Günde en fazla kaç çilek', t: 'sayi' },
+    ],
+  });
+  ayarBlogu(k, {
+    baslik: '🌱 Tarla ayarları', dal: 'bahce', blokId: 'blk-bahce-tarla',
+    aciklama: 'Tohum ekme, sulama ve büyüme süreleri.',
+    alanlar: [
+      { a: 'aktif', l: 'Tarla açık', t: 'onay' },
       { a: 'sezonAdi', l: 'Sezon adı', t: 'metin', p: 'Bahar Bahçesi' },
       { a: 'tema', l: 'Sezon teması', t: 'secim', s: [['bahar', 'Bahar'], ['yaz', 'Yaz'], ['sonbahar', 'Sonbahar'], ['kis', 'Kış']] },
       { a: 'parselSayisi', l: 'Parsel sayısı', t: 'sayi', y: 'Yeni üyelerde geçerli.' },
@@ -397,22 +403,21 @@ function bahceCiz(k) {
       { a: 'gerekenSulama', l: 'Olgunlaşma için sulama sayısı', t: 'sayi' },
       { a: 'sulamaAraligiSaat', l: 'İki sulama arası (saat)', t: 'sayi' },
       { a: 'gunlukSulamaHakki', l: 'Günlük sulama hakkı', t: 'sayi' },
-      { a: 'hasatPuani', l: 'Hasat başına tarla puanı', t: 'sayi' },
       { a: 'yeniUyeTohum', l: 'Yeni üyeye tohum', t: 'sayi' },
       { a: 'alisverisBasinaTohum', l: 'Her alışverişte tohum', t: 'sayi' },
-      { a: 'tohumFiyatiOyunPuani', l: 'Tohum fiyatı (tarla puanı)', t: 'sayi', y: '0 = tarla puanıyla tohum satışı kapalı' },
     ],
   });
-}
-
-// ---------- Oyunlar ----------
-function oyunlarCiz(k) {
-  k.innerHTML = '';
-  ayarBlogu(k, {
-    baslik: '🛡️ Günlük puan tavanı', dal: 'oyunlar',
-    aciklama: 'Bir müşterinin bir günde çilek tarlası hasadı, günlük giriş ve hoş geldin bonusundan kazanabileceği EN FAZLA tarla puanı. Hileye karşı güvenlik sınırıdır; günlük hasat + giriş puanı toplamından büyük tut. Alışveriş puanını etkilemez.',
-    alanlar: [{ a: 'gunlukKazancTavani', l: 'Günlük en fazla tarla puanı', t: 'sayi' }],
-  });
+  // Ayarlar birbirini tutuyor mu? Günlük sınıra ulaşmak için gereken sulama ve tohum
+  const b = { ...(D.ayarlar?.bahce || {}) };
+  const sinir = sayi(b.gunlukCilekSiniri, 3), hasat = Math.max(1, sayi(b.hasatCilek, 1));
+  const gunlukHasat = Math.ceil(sinir / hasat);
+  const gerekenSu = gunlukHasat * sayi(b.gerekenSulama, 3);
+  const su = sayi(b.gunlukSulamaHakki, 6);
+  const parsel = sayi(b.parselSayisi, 6);
+  const uyarilar = [];
+  if (gerekenSu > su) uyarilar.push(`Günde ${sinir} çilek için ${gunlukHasat} hasat, bunun için de günde <b>${gerekenSu} sulama</b> gerekir; sulama hakkı şu an ${su}. Müşteri sınıra ulaşamaz, sulama hakkını en az ${gerekenSu} yap.`);
+  if (gunlukHasat * Math.max(1, sayi(b.buyumeSuresiSaat, 24) / 24) > parsel) uyarilar.push(`Parsel sayısı (${parsel}) günlük hasat için az kalıyor.`);
+  k.insertAdjacentHTML('beforeend', `<div class="bc-blok"><h3>🧮 Kontrol</h3><p class="aciklama">${uyarilar.length ? '⚠️ ' + uyarilar.join('<br>⚠️ ') : `✓ Ayarlar uyumlu: müşteri günde ${gunlukHasat} hasatla ${sinir} çilek toplayabilir. Tohum: her alışverişte ve günlük girişte verilir (Davet & hediyeler → Günlük giriş).`}</p></div>`);
 }
 
 // ---------- Davet & hediyeler ----------
@@ -424,16 +429,16 @@ function hediyelerCiz(k) {
     alanlar: [{ a: 'aktif', l: 'Davet programı açık', t: 'onay' }, { a: 'davetEdenPuan', l: 'Davet edene puan', t: 'sayi' }, { a: 'davetEdilenPuan', l: 'Davet edilene puan', t: 'sayi' }, { a: 'kisiBasiMaxDavet', l: 'Kişi başı en fazla davet', t: 'sayi' }],
   });
   ayarBlogu(k, {
-    baslik: '👋 Hoş geldin hediyesi', dal: 'hosgeldin', aciklama: 'İlk üyelikte verilir. Hediye açıklaması boşsa kupon verilmez, yalnızca tarla puanı verilir.',
-    alanlar: [{ a: 'aktif', l: 'Açık', t: 'onay' }, { a: 'oyunPuani', l: 'Tarla puanı bonusu', t: 'sayi' }, { a: 'hediyeAciklama', l: 'Hoş geldin kuponu', t: 'metin', p: 'İlk alışverişe %10 indirim', genis: true }, { a: 'gecerlilikGun', l: 'Kupon geçerliliği (gün)', t: 'sayi' }],
+    baslik: '👋 Hoş geldin hediyesi', dal: 'hosgeldin', aciklama: 'İlk üyelikte kupon olarak verilir. Hediye açıklaması boşsa kupon verilmez. Yeni üyeye tohum: Çilek tarlası sekmesinde.',
+    alanlar: [{ a: 'aktif', l: 'Açık', t: 'onay' }, { a: 'hediyeAciklama', l: 'Hoş geldin kuponu', t: 'metin', p: 'İlk alışverişe %10 indirim', genis: true }, { a: 'gecerlilikGun', l: 'Kupon geçerliliği (gün)', t: 'sayi' }],
   });
   ayarBlogu(k, {
     baslik: '🎂 Doğum günü hediyesi', dal: 'dogumGunu', aciklama: 'Müşteri doğum gününde uygulamayı açtığında yılda bir kez kupon olarak verilir.',
     alanlar: [{ a: 'aktif', l: 'Açık', t: 'onay' }, { a: 'hediyeAciklama', l: 'Hediye', t: 'metin', genis: true }, { a: 'gecerlilikGun', l: 'Kupon geçerliliği (gün)', t: 'sayi' }],
   });
   ayarBlogu(k, {
-    baslik: '📅 Günlük giriş ödülü', dal: 'gunlukGiris', aciklama: 'Müşteri uygulamayı her gün ilk açtığında verilir.',
-    alanlar: [{ a: 'aktif', l: 'Açık', t: 'onay' }, { a: 'oyunPuani', l: 'Tarla puanı', t: 'sayi' }, { a: 'tohum', l: 'Tohum', t: 'sayi' }],
+    baslik: '📅 Günlük giriş ödülü', dal: 'gunlukGiris', aciklama: 'Müşteri uygulamayı her gün ilk açtığında tohum verilir, böylece her gün ekebilir.',
+    alanlar: [{ a: 'aktif', l: 'Açık', t: 'onay' }, { a: 'tohum', l: 'Tohum', t: 'sayi' }],
   });
 }
 
@@ -448,8 +453,8 @@ async function uyelerCiz(k) {
   const tablo = (filtre = '') => {
     const f = filtre.toLocaleLowerCase('tr');
     const s = liste.filter((u) => !f || (u.ad || '').toLocaleLowerCase('tr').includes(f) || (u.email || '').toLowerCase().includes(f)).slice(0, 200);
-    $('#bc-uye-tablo').innerHTML = `<tr><th>Üye</th><th>Seviye</th><th>Alışveriş p.</th><th>Oyun p.</th><th>Alışveriş</th><th>Kayıt</th><th>Son giriş</th><th></th></tr>` +
-      (s.map((u) => `<tr><td><b>${g(u.ad)}</b><br><small style="color:var(--muted)">${g(u.email || '')}</small></td><td>${g(sev[u.seviye]?.isim || u.seviye)}</td><td>${bicim(u.alisverisPuani)}</td><td>${bicim(u.oyunPuani)}</td><td>${bicim(u.alisverisSayisi)}</td><td>${tarih(u.kayit).split(' ').slice(0, 3).join(' ')}</td><td>${u.sonGiris ? tarih(u.sonGiris) : '—'}</td><td><button class="bc-btn ikincil" data-uye="${g(u.uid)}">Detay</button></td></tr>`).join('') || '<tr><td colspan="8" class="bc-bos">Üye bulunamadı.</td></tr>');
+    $('#bc-uye-tablo').innerHTML = `<tr><th>Üye</th><th>Seviye</th><th>Alışveriş p.</th><th>🍓 Çilek</th><th>Alışveriş</th><th>Kayıt</th><th>Son giriş</th><th></th></tr>` +
+      (s.map((u) => `<tr><td><b>${g(u.ad)}</b><br><small style="color:var(--muted)">${g(u.email || '')}</small></td><td>${g(sev[u.seviye]?.isim || u.seviye)}</td><td>${bicim(u.alisverisPuani)}</td><td>${bicim(u.cilek)}</td><td>${bicim(u.alisverisSayisi)}</td><td>${tarih(u.kayit).split(' ').slice(0, 3).join(' ')}</td><td>${u.sonGiris ? tarih(u.sonGiris) : '—'}</td><td><button class="bc-btn ikincil" data-uye="${g(u.uid)}">Detay</button></td></tr>`).join('') || '<tr><td colspan="8" class="bc-bos">Üye bulunamadı.</td></tr>');
   };
   tablo();
   $('#bc-uye-ara').oninput = (e) => tablo(e.target.value);
@@ -463,9 +468,9 @@ async function uyelerCiz(k) {
     const kupon = Object.values(kp.val() || {}).sort((a, c) => c.olusturma - a.olusturma);
     const d = $('#bc-uye-detay');
     d.innerHTML = `<div class="bc-blok"><h3>${g(u.ad)} <span class="bc-etiket">${g(sev[u.seviye]?.isim || u.seviye)}</span></h3>
-      <p class="aciklama">${g(u.email || '')} · Doğum günü: ${g(u.dogumGunu || '—')} · Davet kodu: ${g(u.davetKodu)} · Davet ettiği: ${bicim(u.davetSayisi)} · Toplam kazanılan: ${bicim(u.toplamKazanilanAlisveris)} · Tohum: ${bicim(u.tohum)} · Pazarlama izni: ${u.pazarlamaIzni ? 'Evet' : 'Hayır'}</p>
+      <p class="aciklama">${g(u.email || '')} · Doğum günü: ${g(u.dogumGunu || '—')} · Davet kodu: ${g(u.davetKodu)} · Davet ettiği: ${bicim(u.davetSayisi)} · Toplam kazanılan: ${bicim(u.toplamKazanilanAlisveris)} · Çilek: ${bicim(u.cilek)} · Tohum: ${bicim(u.tohum)} · Pazarlama izni: ${u.pazarlamaIzni ? 'Evet' : 'Hayır'}</p>
       <h3 style="margin-top:12px">Puan düzelt</h3><p class="aciklama">Hatalı yüklemeleri düzeltmek için. Eksi değer puan düşer. Her düzeltme açıklamasıyla kayıt altına alınır.</p>
-      <div class="bc-form"><div class="bc-alan"><label>Hesap</label><select id="pd-hesap"><option value="alisveris">Alışveriş puanı</option><option value="oyun">Tarla puanı</option><option value="tohum">Tohum</option></select></div>
+      <div class="bc-form"><div class="bc-alan"><label>Hesap</label><select id="pd-hesap"><option value="alisveris">Alışveriş puanı</option><option value="cilek">🍓 Çilek</option><option value="tohum">Tohum</option></select></div>
       <div class="bc-alan"><label>Miktar (+/−)</label><input type="number" id="pd-miktar"></div><div class="bc-alan genis"><label>Açıklama</label><input type="text" id="pd-aciklama" placeholder="Örn. kasada yanlış ürün seçildi"></div></div>
       <div class="bc-butonlar"><button class="bc-btn" id="pd-kaydet">Düzeltmeyi uygula</button></div>
       <h3 style="margin-top:16px">Kuponlar</h3>${kupon.length ? `<table class="bc-tablo"><tr><th>Kupon</th><th>Kod</th><th>Durum</th><th>Son kullanma</th></tr>${kupon.map((c) => `<tr><td>${g(c.isim)}</td><td><code>${g(c.kod)}</code></td><td>${c.durum === 'kullanildi' ? 'Kullanıldı' : c.sonKullanma < Date.now() ? 'Süresi doldu' : 'Aktif'}</td><td>${tarih(c.sonKullanma)}</td></tr>`).join('')}</table>` : '<div class="bc-bos">Kupon yok.</div>'}

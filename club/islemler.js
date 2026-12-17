@@ -2,7 +2,7 @@
 // Güvenliği veritabanı kuralları sağlar (database.rules.json, tools/kurallari-olustur.mjs):
 //  - Alışveriş puanını yalnızca kasa (personel/yönetici) yükler; üye yalnızca harcayabilir.
 //  - Kupon ancak bedeli aynı anda düşülerek (ödül), kampanya sayacı artırılarak, ilk üyelikte ya da yılda bir (doğum günü) oluşur.
-//  - Tarla puanı günlük kazanç tavanını (admin → Oyunlar) geçemez.
+//  - Çilek (tarla hasadı) günlük toplama sınırını (admin → Bahçe) geçemez.
 // Her işlem veriyi okur, tüm değişiklikleri TEK bir çok-yollu güncellemeyle yazar; çakışmada (iki sekme vb.) birkaç kez yeniden dener.
 import { db, auth } from './firebase.js';
 import { ref, get, update, push, onValue, runTransaction } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js';
@@ -10,6 +10,7 @@ import { deleteUser } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-
 import * as K from './kurallar.js';
 
 // ---------- Genel yardımcılar ----------
+const HESAP_ALANI = { alisveris: 'alisverisPuani', oyun: 'oyunPuani', tohum: 'tohum', cilek: 'cilek' };
 let saatFarki = 0;
 onValue(ref(db, '.info/serverTimeOffset'), (s) => { saatFarki = Number(s.val()) || 0; });
 export const simdi = () => Date.now() + saatFarki;
@@ -34,7 +35,7 @@ function girisUid() {
 async function ayarlar() {
   return K.ayarlariBirlestir(await oku('club/ayarlar'));
 }
-const tavan = (a) => K.sayi(a.oyunlar?.gunlukKazancTavani, 800);
+const cilekSiniri = (a) => Math.max(0, Math.floor(K.sayi(a.bahce?.gunlukCilekSiniri, 3)));
 const seviyeIdsi = (uye, a) => K.seviyeHesapla(uye?.toplamKazanilanAlisveris, a.seviyeler)?.id || 'pink';
 
 // İşlemi çalıştırır; kurallar reddederse (çakışma, kod çakışması) taze veriyle yeniden dener
@@ -74,23 +75,23 @@ function bildirim(c, baslik, mesaj, tur = 'genel', uid = c.uid) {
     baslik: metin(baslik, 80), mesaj: metin(mesaj, 300), tur, zaman: c.zaman, okundu: false,
   };
 }
-// Tarla puanı ver: günlük tavanı aşan kısım verilmez. Verilen miktarı döner.
-function oyunPuaniVer(c, miktar, tur, aciklama, refId) {
-  const kalan = Math.max(0, tavan(c.a) - K.sayi(c.gunluk.kazanc));
+// Çilek ver: günlük sınırı aşan kısım verilmez. Verilen miktarı döner.
+function cilekVer(c, miktar, tur, aciklama, refId) {
+  const kalan = Math.max(0, cilekSiniri(c.a) - K.sayi(c.gunluk.cilek));
   const m = Math.min(Math.floor(K.sayi(miktar)), kalan);
   if (m <= 0) return 0;
-  c.uye.oyunPuani = K.sayi(c.uye.oyunPuani) + m;
-  c.gunluk.kazanc = K.sayi(c.gunluk.kazanc) + m;
+  c.uye.cilek = K.sayi(c.uye.cilek) + m;
+  c.gunluk.cilek = K.sayi(c.gunluk.cilek) + m;
   c.gunlukDegisti = true;
-  c.g[`club/uyeler/${c.uid}/oyunPuani`] = c.uye.oyunPuani;
-  hareket(c, 'oyun', m, tur, aciklama, refId);
+  c.g[`club/uyeler/${c.uid}/cilek`] = c.uye.cilek;
+  hareket(c, 'cilek', m, tur, aciklama, refId);
   return m;
 }
 function puanHarca(c, hesap, miktar, tur, aciklama, refId) {
-  const alan = hesap === 'oyun' ? 'oyunPuani' : hesap === 'tohum' ? 'tohum' : 'alisverisPuani';
+  const alan = HESAP_ALANI[hesap] || 'alisverisPuani';
   const mevcut = K.sayi(c.uye[alan]);
   if (mevcut < miktar) {
-    const adlar = { alisveris: 'alışveriş puanın', oyun: 'tarla puanın', tohum: 'tohumun' };
+    const adlar = { alisveris: 'alışveriş puanın', oyun: 'tarla puanın', tohum: 'tohumun', cilek: 'çileğin' };
     throw hata(`Yeterli ${adlar[hesap]} yok.`, 'failed-precondition');
   }
   c.uye[alan] = mevcut - miktar;
@@ -152,7 +153,7 @@ async function uyeOl(d = {}) {
     const uye = {
       ad, email: auth.currentUser.email || null, dogumGunu, kayit: zaman, davetKodu, qr,
       ...(davetEden ? { davetEden, davetDurumu: 'bekliyor' } : {}),
-      alisverisPuani: 0, oyunPuani: 0, toplamKazanilanAlisveris: 0, alisverisSayisi: 0, davetSayisi: 0,
+      alisverisPuani: 0, oyunPuani: 0, cilek: 0, toplamKazanilanAlisveris: 0, alisverisSayisi: 0, davetSayisi: 0,
       tohum: bahceAcik ? K.sayi(a.bahce.yeniUyeTohum) : 0,
       kvkkOnay: zaman, pazarlamaIzni: d.pazarlamaIzni === true,
       bildirimTercihleri: { kampanya: d.pazarlamaIzni === true, hasat: true, puan: true, kupon: true },
@@ -173,14 +174,6 @@ async function uyeOl(d = {}) {
     await yaz(c.g);
   });
 
-  // Hoş geldin tarla puanı (yalnızca ilk üyelikte), günlük tavan yoluyla verilir
-  if (!kayit && a.hosgeldin.aktif && K.sayi(a.hosgeldin.oyunPuani) > 0) {
-    await tekrarla(async () => {
-      const c = await uyeBaglami();
-      oyunPuaniVer(c, a.hosgeldin.oyunPuani, 'hosgeldin', 'Hoş geldin bonusu');
-      if (c.gunlukDegisti) await kaydet(c);
-    }).catch(() => {});
-  }
   return { yeni: true };
 }
 
@@ -190,12 +183,11 @@ async function gunlukGiris() {
     const gun = K.gunAnahtari(c.zaman);
     c.g[`club/uyeler/${c.uid}/sonGiris`] = c.zaman;
     c.g[`club/aktiflik/${gun}/${c.uid}`] = true;
-    const sonuc = { yeniGun: !c.gunluk.giris, oyunPuani: 0, tohum: 0, dogumGunu: false };
+    const sonuc = { yeniGun: !c.gunluk.giris, tohum: 0, dogumGunu: false };
     if (c.gunluk.giris) { await yaz(c.g); return sonuc; }
     c.gunluk.giris = c.zaman;
     c.gunlukDegisti = true;
     if (c.a.gunlukGiris.aktif) {
-      sonuc.oyunPuani = oyunPuaniVer(c, c.a.gunlukGiris.oyunPuani, 'gunlukGiris', 'Günlük giriş ödülü');
       sonuc.tohum = tohumVer(c, c.a.gunlukGiris.tohum, 'gunlukGiris', 'Günlük giriş tohumu');
     }
     if (c.a.dogumGunu.aktif && c.uye.dogumGunu && c.uye.dogumGunu === K.ayGun(c.zaman)) {
@@ -256,23 +248,15 @@ const bahceSula = (veri) => tekrarla(async () => {
 const bahceHasat = (veri) => tekrarla(async () => {
   const c = await bahceBaglami(veri);
   if (!c.parsel || !K.parselDurumu(c.parsel, c.a.bahce, c.zaman).olgun) throw hata('Çileklerin henüz olgunlaşmadı.', 'failed-precondition');
+  const sinir = cilekSiniri(c.a);
+  if (K.sayi(c.gunluk.cilek) >= sinir) {
+    throw hata(`Bugünkü çilek toplama sınırına ulaştın (${sinir}/${sinir}). Çileklerin dalında bekliyor, yarın topla! 🍓`, 'resource-exhausted');
+  }
   c.g[c.parselYolu] = { durum: 'bos' };
-  const puan = oyunPuaniVer(c, c.a.bahce.hasatPuani, 'hasat', 'Çilek hasadı', c.parselId);
+  const cilek = cilekVer(c, Math.max(1, K.sayi(c.a.bahce.hasatCilek, 1)), 'hasat', 'Çilek hasadı', c.parselId);
   c.g[`club/uyeler/${c.uid}/hasatSayisi`] = K.sayi(c.uye.hasatSayisi) + 1;
   await kaydet(c);
-  return { puan, tavanaUlasildi: puan < K.sayi(c.a.bahce.hasatPuani) };
-});
-
-const tohumSatinAl = (veri) => tekrarla(async () => {
-  const c = await uyeBaglami();
-  const adet = Math.floor(K.sayi(veri?.adet, 1));
-  if (adet < 1 || adet > 10) throw hata('Tek seferde 1-10 tohum alabilirsin.', 'invalid-argument');
-  const fiyat = K.sayi(c.a.bahce.tohumFiyatiOyunPuani);
-  if (fiyat <= 0) throw hata('Tohum satışı şu an kapalı.', 'failed-precondition');
-  puanHarca(c, 'oyun', fiyat * adet, 'tohumAlim', `${adet} tohum satın alındı`);
-  tohumVer(c, adet, 'tohumAlim', `${adet} tohum satın alındı`);
-  await kaydet(c);
-  return { adet };
+  return { cilek, bugun: K.sayi(c.gunluk.cilek), sinir };
 });
 
 // ---------- Ödüller ve kampanyalar ----------
@@ -282,7 +266,7 @@ const odulAl = (veri) => tekrarla(async () => {
   if (!odulId) throw hata('Bu ödül şu an alınamıyor.', 'not-found');
   const odul = await oku(`club/oduller/${odulId}`);
   if (!odul || odul.aktif === false) throw hata('Bu ödül şu an alınamıyor.', 'not-found');
-  const hesap = odul.puanTuru === 'oyun' ? 'oyun' : 'alisveris';
+  const hesap = odul.puanTuru === 'cilek' ? 'cilek' : odul.puanTuru === 'oyun' ? 'oyun' : 'alisveris';
   const bedel = Number(odul.puan);
   if (!(bedel > 0)) throw hata('Bu ödülün puanı ayarlanmamış.', 'failed-precondition');
   if (odul.seviyeler && Object.values(odul.seviyeler).some(Boolean) && !odul.seviyeler[seviyeIdsi(c.uye, c.a)]) {
@@ -337,7 +321,6 @@ async function hesabimiSil() {
 }
 
 // ---------- Kasa (personel / yönetici) ----------
-const HESAP_ALANI = { alisveris: 'alisverisPuani', oyun: 'oyunPuani', tohum: 'tohum' };
 
 async function rolGerekli(adminMi = false) {
   const uid = girisUid();
@@ -421,7 +404,7 @@ async function uyeBul(veri) {
     .map(([id, k]) => ({ id, baslik: k.baslik, mevcut: K.sayi(uye.sayaclar?.[id]), gereken: K.sayi(k.gerekenAdet) }));
   return {
     uid, ad: uye.ad, seviye: seviyeId, seviyeAdi: a.seviyeler[seviyeId]?.isim || seviyeId,
-    alisverisPuani: K.sayi(uye.alisverisPuani), oyunPuani: K.sayi(uye.oyunPuani), alisverisSayisi: K.sayi(uye.alisverisSayisi),
+    alisverisPuani: K.sayi(uye.alisverisPuani), oyunPuani: K.sayi(uye.oyunPuani), cilek: K.sayi(uye.cilek), alisverisSayisi: K.sayi(uye.alisverisSayisi),
     dogumGunuBugun: !!uye.dogumGunu && uye.dogumGunu === K.ayGun(zaman),
     kuponlar: Object.entries(kuponlar || {}).map(([id, k]) => ({ id, ...k }))
       .filter((k) => k.durum === 'aktif' && k.sonKullanma > zaman).sort((x, y) => x.sonKullanma - y.sonKullanma),
@@ -581,7 +564,7 @@ async function varsayilanlariYukle() {
 async function puanDuzelt(d = {}) {
   const adminUid = await rolGerekli(true);
   const uid = metin(d.uid, 128);
-  const hesap = ['alisveris', 'oyun', 'tohum'].includes(d.hesap) ? d.hesap : null;
+  const hesap = ['alisveris', 'oyun', 'tohum', 'cilek'].includes(d.hesap) ? d.hesap : null;
   const miktar = Math.trunc(K.sayi(d.miktar));
   const aciklama = metin(d.aciklama, 200);
   if (!uid || !hesap || !miktar || aciklama.length < 3) throw hata('Üye, hesap, miktar ve açıklama gerekli.', 'invalid-argument');
@@ -612,7 +595,7 @@ async function bildirimGonder(d = {}) {
 }
 
 export const ISLEMLER = {
-  uyeOl, gunlukGiris, bahceEk, bahceSula, bahceHasat, tohumSatinAl,
+  uyeOl, gunlukGiris, bahceEk, bahceSula, bahceHasat,
   odulAl, kampanyaKuponAl, hesabimiSil,
   uyeBul, alisverisEkle, kuponBilgi, kuponKullan,
   varsayilanlariYukle, puanDuzelt, bildirimGonder,

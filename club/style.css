@@ -602,3 +602,12 @@ select.girdi option { color: #320d1e; background: #fff; }
 .siparis-btn .ok { width: 22px; height: 22px; }
 .siparis-btn:active { transform: scale(.98); }
 .google-btn { color: #320d1e; }
+
+/* ---- Çilek ödülleri ---- */
+.cilek-hedef { display: block; width: 100%; text-align: left; margin: 0 0 12px; padding: 12px 14px; border-radius: 16px; border: 1px solid var(--cizgi); background: var(--yuzey); color: var(--metin); font: inherit; cursor: pointer; }
+.cilek-hedef .ch-ust { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; margin-bottom: 8px; }
+.cilek-hedef .ch-ust span:last-child { color: var(--vurgu-yazi); font-weight: 600; white-space: nowrap; }
+.cilek-ozet { text-align: center; margin: 4px 0 14px; }
+.cilek-ozet .cilek-sayi { font-family: var(--baslik); font-size: 40px; line-height: 1.1; color: var(--guclu); }
+.cilek-odul .ilerleme { margin: 8px 0 4px; }
+.cilek-odul .bilgi span { display: block; }

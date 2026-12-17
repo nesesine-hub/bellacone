@@ -81,11 +81,11 @@ test('kampanya tarih ve seviye kısıtları', () => {
 });
 
 test('ayarlar: eksik alanlar varsayılandan gelir, admin listeleri olduğu gibi korunur', () => {
-  const a = K.ayarlariBirlestir({ bahce: { hasatPuani: 99 }, urunPuanlari: { tost: { isim: 'Tost', puan: 20 } } });
-  assert.equal(a.bahce.hasatPuani, 99);
+  const a = K.ayarlariBirlestir({ bahce: { hasatCilek: 2 }, urunPuanlari: { tost: { isim: 'Tost', puan: 20 } } });
+  assert.equal(a.bahce.hasatCilek, 2);
   assert.equal(a.bahce.parselSayisi, 6);
   assert.deepEqual(Object.keys(a.urunPuanlari), ['tost']);
-  assert.equal(a.oyunlar.hafiza.oyunBasiMax, 60);
+  assert.equal(a.bahce.gunlukCilekSiniri, 3);
 });
 
 test('İstanbul gün anahtarı gece yarısını doğru böler', () => {
