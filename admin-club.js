@@ -240,6 +240,11 @@ function urunlerCiz(k) {
     aciklama: 'İsteğe bağlı: ürün puanlarına ek olarak harcanan her 1 ₺ için verilecek puan. Örn. 0,5 → 100 ₺ alışverişe +50 puan. Kapalı tutmak için 0.',
     alanlar: [{ a: 'harcamaPuanOrani', l: '1 ₺ başına puan', t: 'sayi' }, { a: 'kulupAdi', l: 'Kulüp adı', t: 'metin' }, { a: 'slogan', l: 'Slogan', t: 'metin', genis: true }, { a: 'tanitim', l: 'Karşılama ekranı tanıtım yazısı (boşsa varsayılan)', t: 'metin', genis: true }],
   });
+  ayarBlogu(k, {
+    baslik: '🛵 Eve sipariş butonu', dal: 'siparis',
+    aciklama: 'Bella Club ana sayfasındaki sipariş butonu. Müşteri dokununca bu bağlantı açılır (varsayılan: web sitesindeki menü).',
+    alanlar: [{ a: 'aktif', l: 'Buton görünsün', t: 'onay' }, { a: 'baslik', l: 'Buton yazısı', t: 'metin' }, { a: 'alt', l: 'Alt yazı', t: 'metin' }, { a: 'link', l: 'Bağlantı', t: 'metin', p: 'https://bellacone.com.tr/menu.html', genis: true }],
+  });
   $('#bc-urun-ekle').onclick = () => $('#bc-urun-tablo tbody, #bc-urun-tablo').insertAdjacentHTML('beforeend', urunSatir(yeniId('urun'), { isim: '', puan: 0, aktif: true, sira: liste.length + 1 }));
   $('#bc-urun-tablo').onclick = (e) => { if (e.target.closest('[data-sil]')) e.target.closest('tr').remove(); };
   $('#bc-urun-kaydet').onclick = (e) => calistir(e.target, async () => {

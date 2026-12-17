@@ -588,3 +588,18 @@ select.girdi option { color: #320d1e; background: #fff; }
 :root[data-tema="acik"] .k-form, :root[data-tema="acik"] .k-avantaj { background: #fff; box-shadow: var(--golge-kucuk); }
 :root[data-tema="acik"] .google-btn { border: 1px solid var(--bej-2); }
 :root[data-tema="acik"] .alt-nav { box-shadow: 0 -6px 20px -12px rgba(138, 56, 96, .3); }
+
+/* Eve sipariş butonu */
+.siparis-btn {
+  margin-top: 12px; display: flex; align-items: center; gap: 14px; padding: 16px 18px; border-radius: var(--r); text-decoration: none;
+  background: var(--btn-grad); color: var(--btn-metin); box-shadow: 0 14px 30px -14px rgba(var(--altin-rgb), .8);
+}
+:root[data-tema="acik"] .siparis-btn { box-shadow: 0 14px 30px -14px rgba(212, 79, 130, .7); }
+.siparis-ik { flex: 0 0 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; background: rgba(255, 255, 255, .28); }
+.siparis-ik svg { width: 26px; height: 26px; }
+.siparis-yazi { flex: 1; display: grid; gap: 2px; }
+.siparis-yazi b { font-size: 17px; }
+.siparis-yazi small { font-size: 13px; opacity: .8; }
+.siparis-btn .ok { width: 22px; height: 22px; }
+.siparis-btn:active { transform: scale(.98); }
+.google-btn { color: #320d1e; }

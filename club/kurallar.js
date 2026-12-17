@@ -3,6 +3,12 @@
 // İşletme tüm değerleri admin panelinden değiştirir.
 
 export const VARSAYILAN_AYARLAR = {
+  siparis: {
+    aktif: true,
+    baslik: 'Eve sipariş ver',
+    alt: 'Menüden seç, kapına gelsin',
+    link: 'https://bellacone.com.tr/menu.html',
+  },
   genel: {
     kulupAdi: 'Bella Club',
     slogan: 'Her alışverişte bir mutluluk, her hasatta bir ödül!',

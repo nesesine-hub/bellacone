@@ -458,6 +458,12 @@ function anaCiz() {
   $('#selam').textContent = saat < 6 ? 'İyi geceler' : saat < 12 ? 'Günaydın' : saat < 18 ? 'İyi günler' : 'İyi akşamlar';
   $('#uye-ad').textContent = (u.ad || '').split(' ')[0];
   $('#selam-alt').textContent = A().genel?.slogan || 'Her alışverişte bir mutluluk.';
+  const sp = A().siparis || {};
+  const spLink = /^https?:\/\//.test(sp.link || '') ? sp.link : 'https://bellacone.com.tr/menu.html';
+  $('#siparis-btn').classList.toggle('gizli', sp.aktif === false);
+  $('#siparis-btn').href = spLink;
+  $('#siparis-baslik').textContent = sp.baslik || 'Eve sipariş ver';
+  $('#siparis-alt').textContent = sp.alt || 'Menüden seç, kapına gelsin';
 
   // Büyük puan kartı: alışveriş puanı ve en yakın ödül (ödüller admin panelinden gelir)
   const puan = sayi(u.alisverisPuani);
