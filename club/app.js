@@ -230,6 +230,22 @@ async function uygulamayiYukle() {
 }
 if (uygulamaModu) $('#k-yukle').classList.add('gizli');
 $('#k-yukle').onclick = uygulamayiYukle;
+
+// ---------------- Açık / koyu mod ----------------
+function temaUygula(tema) {
+  const acik = tema === 'acik';
+  if (acik) document.documentElement.dataset.tema = 'acik'; else delete document.documentElement.dataset.tema;
+  document.querySelector('meta[name=theme-color]')?.setAttribute('content', acik ? '#fef2f7' : '#320d1e');
+  const y = document.getElementById('tema-yazi');
+  if (y) y.textContent = acik ? 'Koyu mod' : 'Açık mod';
+}
+temaUygula(localStorage.getItem('tema'));
+document.addEventListener('click', (e) => {
+  if (!e.target.closest('[data-tema-degistir]')) return;
+  const yeni = document.documentElement.dataset.tema === 'acik' ? 'koyu' : 'acik';
+  localStorage.setItem('tema', yeni);
+  temaUygula(yeni);
+});
 $('#bant-yukle').onclick = uygulamayiYukle;
 $('#bant-kapat').onclick = () => { localStorage.setItem('yukleBantKapali', String(Date.now())); $('#yukle-bant').classList.add('gizli'); };
 // Uygulama içinde, telefona eklememiş üyeye bant göster (kapatırsa 7 gün sonra tekrar)
