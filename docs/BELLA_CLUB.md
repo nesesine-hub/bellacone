@@ -1,12 +1,12 @@
 # Bella Club — kurulum ve yönetim
 
-Bella Club, Bellacone'un üyelik, puan ve oyun uygulamasıdır.
+Bella Club, Bellacone'un üyelik, puan ve çilek tarlası uygulamasıdır. Müşterinin isteğiyle mini oyunlar (hafıza, toplama, eşleştirme, çark, kutu) kaldırıldı; tek oyun Çilek Tarlası'dır.
 
 | Adres | Kim kullanır | Ne yapar |
 |---|---|---|
-| `/club/` | Müşteri | Üyelik, QR kart, puanlar, çilek tarlası, mini oyunlar, ödüller, kampanyalar, davet |
+| `/club/` | Müşteri | Üyelik, QR kart, puanlar, çilek tarlası, ödüller, kampanyalar, davet |
 | `/kasa.html` | Personel | Müşteri QR'ını okutur, ürün seçip puan yükler, kupon kullandırır |
-| `/admin.html` → 🍓 Bella Club | Yönetici | Tüm puan, kampanya, ödül, oyun, bahçe, seviye ve davet değerleri; üyeler, raporlar, personel, bildirim |
+| `/admin.html` → 🍓 Bella Club | Yönetici | Tüm puan, kampanya, ödül, bahçe, seviye ve davet değerleri; üyeler, raporlar, personel, bildirim |
 | `/garson.html` | Personel | (Mevcut garson ekranı, artık gerçek girişle açılır) |
 
 **Kural:** İşletmenin değiştirmek isteyeceği hiçbir değer koda yazılmadı. Fiyat, puan, limit, kampanya, ödül gibi değerlerin hepsi admin panelinden değiştirilir ve anında uygulamaya yansır.
@@ -21,7 +21,7 @@ Bella Club Cloud Functions kullanmaz; ücretsiz planda çalışır. İşlemler t
   - Kampanyanın kişi başı ve toplam sınırı sayılıyorsa.
   - İlk üyelikte (hoş geldin) ya da yılda bir kez (doğum günü).
 - Kuponu yalnızca kasa "kullanıldı" yapar. Süresi dolan kupon kullanılamaz.
-- **Oyun puanı** (oyunlar, hasat, çark, kutu, giriş bonusu) üyenin cihazında hesaplanır. Bu yüzden bir günde kazanılabilecek toplam, admin → Oyunlar → **Günlük kazanç tavanı** ile sınırlıdır. Bilgili biri hile yapsa bile günde bu tavandan fazlasını alamaz. Gün sunucu saatine göre (İstanbul) sayılır.
+- **Tarla puanı** (veritabanında `oyunPuani`: hasat, giriş ve hoş geldin bonusu) üyenin cihazında hesaplanır. Bu yüzden bir günde kazanılabilecek toplam, admin → 🛡️ Puan tavanı → **Günlük en fazla tarla puanı** ile sınırlıdır. Bilgili biri hile yapsa bile günde bu tavandan fazlasını alamaz. Gün sunucu saatine göre (İstanbul) sayılır.
 - Her alışveriş tek kullanımlık `istekId` ile kaydedilir; aynı fiş iki kez işlenemez.
 - Davet bonusu, davet edilen kişinin kasadaki ilk alışverişinden sonra iki tarafa verilir. Kişi başı davet sınırı vardır.
 - Hesabını silip yeniden açan kişi hoş geldin, davet ve doğum günü hediyesini tekrar alamaz (`uyeKayit`).
@@ -55,7 +55,7 @@ Bella Club Cloud Functions kullanmaz; ücretsiz planda çalışır. İşlemler t
 
 | Yol | İçerik | Kim yazar |
 |---|---|---|
-| `ayarlar` | ürün puanları, seviyeler, bahçe, oyunlar, davet, hoş geldin, doğum günü, günlük giriş | Admin paneli |
+| `ayarlar` | ürün puanları, seviyeler, bahçe, puan tavanı (oyunlar.gunlukKazancTavani), davet, hoş geldin, doğum günü, günlük giriş | Admin paneli |
 | `oduller`, `kampanyalar` | ödül mağazası ve kampanyalar | Admin paneli |
 | `uyeler/{uid}` | profil, bakiyeler, sayaçlar, bildirim tercihleri | Üye (kurallarla sınırlı), kasa |
 | `uyeKayit/{uid}` | ilk üyelik zamanı, son doğum günü hediyesi yılı (silinmez) | Üye (yalnızca ekleme) |

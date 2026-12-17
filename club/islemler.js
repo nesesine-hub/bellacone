@@ -2,7 +2,7 @@
 // Güvenliği veritabanı kuralları sağlar (database.rules.json, tools/kurallari-olustur.mjs):
 //  - Alışveriş puanını yalnızca kasa (personel/yönetici) yükler; üye yalnızca harcayabilir.
 //  - Kupon ancak bedeli aynı anda düşülerek (ödül), kampanya sayacı artırılarak, ilk üyelikte ya da yılda bir (doğum günü) oluşur.
-//  - Oyun puanı günlük kazanç tavanını (admin → Oyunlar) geçemez.
+//  - Tarla puanı günlük kazanç tavanını (admin → Oyunlar) geçemez.
 // Her işlem veriyi okur, tüm değişiklikleri TEK bir çok-yollu güncellemeyle yazar; çakışmada (iki sekme vb.) birkaç kez yeniden dener.
 import { db, auth } from './firebase.js';
 import { ref, get, update, push, onValue, runTransaction } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js';
@@ -74,7 +74,7 @@ function bildirim(c, baslik, mesaj, tur = 'genel', uid = c.uid) {
     baslik: metin(baslik, 80), mesaj: metin(mesaj, 300), tur, zaman: c.zaman, okundu: false,
   };
 }
-// Oyun puanı ver: günlük tavanı aşan kısım verilmez. Verilen miktarı döner.
+// Tarla puanı ver: günlük tavanı aşan kısım verilmez. Verilen miktarı döner.
 function oyunPuaniVer(c, miktar, tur, aciklama, refId) {
   const kalan = Math.max(0, tavan(c.a) - K.sayi(c.gunluk.kazanc));
   const m = Math.min(Math.floor(K.sayi(miktar)), kalan);
@@ -90,7 +90,7 @@ function puanHarca(c, hesap, miktar, tur, aciklama, refId) {
   const alan = hesap === 'oyun' ? 'oyunPuani' : hesap === 'tohum' ? 'tohum' : 'alisverisPuani';
   const mevcut = K.sayi(c.uye[alan]);
   if (mevcut < miktar) {
-    const adlar = { alisveris: 'alışveriş puanın', oyun: 'oyun puanın', tohum: 'tohumun' };
+    const adlar = { alisveris: 'alışveriş puanın', oyun: 'tarla puanın', tohum: 'tohumun' };
     throw hata(`Yeterli ${adlar[hesap]} yok.`, 'failed-precondition');
   }
   c.uye[alan] = mevcut - miktar;
@@ -173,7 +173,7 @@ async function uyeOl(d = {}) {
     await yaz(c.g);
   });
 
-  // Hoş geldin oyun puanı (yalnızca ilk üyelikte), günlük tavan yoluyla verilir
+  // Hoş geldin tarla puanı (yalnızca ilk üyelikte), günlük tavan yoluyla verilir
   if (!kayit && a.hosgeldin.aktif && K.sayi(a.hosgeldin.oyunPuani) > 0) {
     await tekrarla(async () => {
       const c = await uyeBaglami();
@@ -273,61 +273,6 @@ const tohumSatinAl = (veri) => tekrarla(async () => {
   tohumVer(c, adet, 'tohumAlim', `${adet} tohum satın alındı`);
   await kaydet(c);
   return { adet };
-});
-
-// ---------- Mini oyunlar ----------
-const SKORLU_OYUNLAR = ['hafiza', 'toplama', 'eslestirme'];
-const oturumlar = new Map();
-
-async function oyunBaslat(veri) {
-  girisUid();
-  const oyunId = metin(veri?.oyun, 20);
-  const a = await ayarlar();
-  if (!SKORLU_OYUNLAR.includes(oyunId) || !a.oyunlar[oyunId]?.aktif) throw hata('Bu oyun şu an kapalı.', 'invalid-argument');
-  const oturumId = K.rastgeleKod(12);
-  oturumlar.set(oturumId, { oyun: oyunId, baslangic: simdi() });
-  return { oturumId };
-}
-
-async function oyunBitir(veri) {
-  const oturumId = metin(veri?.oturumId, 40);
-  const oturum = oturumlar.get(oturumId);
-  if (!oturum) throw hata('Bu oyun oturumu geçersiz veya zaten tamamlandı.', 'failed-precondition');
-  oturumlar.delete(oturumId);
-  const skor = Math.floor(K.sayi(veri?.skor, -1));
-  return tekrarla(async () => {
-    const c = await uyeBaglami();
-    const oyun = c.a.oyunlar[oturum.oyun];
-    const sureSn = (c.zaman - oturum.baslangic) / 1000;
-    if (!oyun?.aktif || !K.skorMakulMu(oturum.oyun, skor, sureSn, oyun.minSureSn)) return { kazanilan: 0, mesaj: 'Skor doğrulanamadı.' };
-    const go = { ...(c.gunluk.oyun || {}) };
-    let kazanilan = K.oyunPuaniHesapla({
-      skor, oyun, bugunOyun: K.sayi(go[oturum.oyun]), bugunToplam: K.sayi(go.toplam), gunlukToplamLimit: c.a.oyunlar.gunlukToplamLimit,
-    });
-    kazanilan = oyunPuaniVer(c, kazanilan, 'oyun', `${oyun.isim} — ${skor} skor`, oturum.oyun);
-    if (kazanilan <= 0) return { kazanilan: 0, mesaj: 'Bugünkü oyun puanı limitine ulaştın; yine de oynayabilirsin!' };
-    go[oturum.oyun] = K.sayi(go[oturum.oyun]) + kazanilan;
-    go.toplam = K.sayi(go.toplam) + kazanilan;
-    c.gunluk.oyun = go;
-    await kaydet(c);
-    return { kazanilan, mesaj: null };
-  });
-}
-
-const gunlukSans = (oyunId, alan) => tekrarla(async () => {
-  const c = await uyeBaglami();
-  const oyun = c.a.oyunlar[oyunId];
-  if (!oyun?.aktif) throw hata('Bu oyun şu an kapalı.', 'failed-precondition');
-  if (c.gunluk[oyunId]) throw hata('Bugünkü hakkını kullandın. Yarın tekrar dene!', 'resource-exhausted');
-  const secilen = K.agirlikliSec(oyun[alan]);
-  if (!secilen) throw hata('Bu oyunun ödülleri henüz ayarlanmadı.', 'failed-precondition');
-  c.gunluk[oyunId] = { sonuc: secilen.id, zaman: c.zaman };
-  c.gunlukDegisti = true;
-  let miktar = K.sayi(secilen.miktar);
-  if (secilen.tur === 'oyunPuani' && miktar > 0) miktar = oyunPuaniVer(c, miktar, oyunId, `${oyun.isim}: ${secilen.etiket}`);
-  else if (secilen.tur === 'tohum' && miktar > 0) tohumVer(c, miktar, oyunId, `${oyun.isim}: ${secilen.etiket}`);
-  await kaydet(c);
-  return { id: secilen.id, etiket: secilen.etiket, tur: secilen.tur, miktar };
 });
 
 // ---------- Ödüller ve kampanyalar ----------
@@ -667,8 +612,7 @@ async function bildirimGonder(d = {}) {
 }
 
 export const ISLEMLER = {
-  uyeOl, gunlukGiris, bahceEk, bahceSula, bahceHasat, tohumSatinAl, oyunBaslat, oyunBitir,
-  carkCevir: () => gunlukSans('cark', 'dilimler'), kutuAc: () => gunlukSans('kutu', 'icerik'),
+  uyeOl, gunlukGiris, bahceEk, bahceSula, bahceHasat, tohumSatinAl,
   odulAl, kampanyaKuponAl, hesabimiSil,
   uyeBul, alisverisEkle, kuponBilgi, kuponKullan,
   varsayilanlariYukle, puanDuzelt, bildirimGonder,

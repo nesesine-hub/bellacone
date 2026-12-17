@@ -360,7 +360,7 @@ onAuthStateChanged(auth, (k) => {
   const uid = k.uid;
   // Herkese açık katalog
   dinle('club/ayarlar', (v) => { D.ayarlar = v || {}; ciz(); });
-  dinle('club/oduller', (v) => { D.oduller = v || {}; magazaCiz(); });
+  dinle('club/oduller', (v) => { D.oduller = v || {}; magazaCiz(); anaCiz(); });
   dinle('club/kampanyalar', (v) => { D.kampanyalar = v || {}; kampanyalariCiz(); });
   // Üyeye özel
   dinle(`club/uyeler/${uid}`, (v) => {
@@ -379,7 +379,7 @@ onAuthStateChanged(auth, (k) => {
   });
   dinle(`club/bahceler/${uid}`, (v) => { D.bahce = v; bahceCiz(); anaCiz(); });
   // Günlük sayaçlar tek düğümde: { gunNo, kazanc, giris, sulama, oyun, cark, kutu }. Başka güne aitse bugün için boş sayılır.
-  dinle(`club/gunluk/${uid}`, (v) => { D.gunluk = v && v.gunNo === gunNo(simdi()) ? { [bugun()]: v } : {}; bahceCiz(); oyunlariCiz(); });
+  dinle(`club/gunluk/${uid}`, (v) => { D.gunluk = v && v.gunNo === gunNo(simdi()) ? { [bugun()]: v } : {}; bahceCiz(); anaCiz(); });
   dinle(`club/kuponlar/${uid}`, (v) => { D.kuponlar = v || {}; kuponlariCiz(); anaCiz(); });
   dinle(`club/hareketler/${uid}`, (v) => { D.hareketler = v || {}; gecmisCiz(); }, (r) => query(r, limitToLast(60)));
   dinle(`club/bildirimler/${uid}`, (v) => { D.bildirimler = v || {}; bildirimNokta(); }, (r) => query(r, limitToLast(40)));
@@ -389,7 +389,7 @@ async function gunlukGiris() {
   try {
     const r = await cagir('gunlukGiris');
     if (r.yeniGun && (r.oyunPuani || r.tohum)) {
-      const parca = [r.oyunPuani ? `+${r.oyunPuani} oyun puanı` : '', r.tohum ? `+${r.tohum} tohum` : ''].filter(Boolean).join(', ');
+      const parca = [r.oyunPuani ? `+${r.oyunPuani} tarla puanı` : '', r.tohum ? `+${r.tohum} tohum` : ''].filter(Boolean).join(', ');
       toast(`Günlük giriş ödülü: ${parca} 🍓`, 'basari');
     }
     if (r.dogumGunu) { konfeti(40); toast('İyi ki doğdun! 🎂 Doğum günü hediyen Kuponlarım\'da.', 'basari'); }
@@ -431,7 +431,6 @@ function ciz() {
   anaCiz();
   kampanyalariCiz();
   bahceCiz();
-  oyunlariCiz();
   magazaCiz();
   profilCiz();
 }
@@ -441,30 +440,40 @@ function anaCiz() {
   if (!u) return;
   const saat = +new Date().toLocaleString('en-US', { timeZone: 'Europe/Istanbul', hour: 'numeric', hour12: false });
   $('#selam').textContent = saat < 6 ? 'İyi geceler' : saat < 12 ? 'Günaydın' : saat < 18 ? 'İyi günler' : 'İyi akşamlar';
-  $('#uye-ad').textContent = (u.ad || '').split(' ')[0] + ' 🍓';
+  $('#uye-ad').textContent = (u.ad || '').split(' ')[0];
+  $('#selam-alt').textContent = A().genel?.slogan || 'Her alışverişte bir mutluluk.';
+
+  // Büyük puan kartı: alışveriş puanı ve en yakın ödül (ödüller admin panelinden gelir)
+  const puan = sayi(u.alisverisPuani);
+  $('#b-alisveris').textContent = bicim(puan);
+  const oduller = Object.values(D.oduller || {}).filter((o) => o.aktif !== false && o.puanTuru !== 'oyun' && sayi(o.puan) > 0);
+  const alinabilir = oduller.filter((o) => sayi(o.puan) <= puan).length;
+  const sonrakiOdul = oduller.filter((o) => sayi(o.puan) > puan).sort((x, y) => sayi(x.puan) - sayi(y.puan))[0];
+  $('#puan-hedef').innerHTML = alinabilir
+    ? `Alışveriş puanı · <b>${alinabilir} ödül</b> alabilirsin 🎉`
+    : sonrakiOdul ? `Alışveriş puanı · ${g(sonrakiOdul.isim)} için ${bicim(sayi(sonrakiOdul.puan) - puan)} puan kaldı` : 'Alışveriş puanı';
+  $('#b-oyun').textContent = bicim(u.oyunPuani);
+  $('#h-kupon').textContent = Object.values(D.kuponlar).filter((k) => k.durum === 'aktif' && k.sonKullanma > Date.now()).length;
+
+  // Seviye ilerlemesi
   const { mevcut, sonraki } = seviyeBilgi();
-  const r = $('#seviye-rozet');
-  r.textContent = '✦ ' + (mevcut.isim || 'Bella Pink');
-  r.className = 'seviye-rozet ' + (mevcut.id || '');
-  $('#b-alisveris').innerHTML = `${bicim(u.alisverisPuani)}<small>puan</small>`;
-  $('#b-oyun').innerHTML = `${bicim(u.oyunPuani)}<small>puan</small>`;
-  const aktifKupon = Object.values(D.kuponlar).filter((k) => k.durum === 'aktif' && k.sonKullanma > Date.now()).length;
-  $('#h-kupon').textContent = `${aktifKupon} aktif`;
+  const toplam = sayi(u.toplamKazanilanAlisveris);
+  const oran = sonraki ? Math.min(100, ((toplam - mevcut.minPuan) / Math.max(1, sonraki.minPuan - mevcut.minPuan)) * 100) : 100;
+  const tac = '<svg class="tac" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 10H5z"/><path d="M5 21h14"/></svg>';
+  $('#seviye-kart').innerHTML = sonraki
+    ? `${tac}<div class="ust-etiket">${g(sonraki.isim)} ilerlemesi</div>
+      <div class="ilerleme-sayi"><b>${bicim(toplam)} / ${bicim(sonraki.minPuan)}</b> puan</div>
+      <div class="ilerleme altin"><i style="width:${oran}%"></i></div>
+      <div class="alt-yazi">${g(sonraki.isim)} olmana ${bicim(sonraki.minPuan - toplam)} puan kaldı${sonraki.avantajlar ? ' · ' + g(sonraki.avantajlar) : ''}</div>`
+    : `${tac}<div class="ust-etiket">${g(mevcut.isim)}</div>
+      <div class="ilerleme-sayi"><b>En yüksek seviye</b></div>
+      <div class="ilerleme altin"><i style="width:100%"></i></div>
+      <div class="alt-yazi">${g(mevcut.avantajlar || 'Teşekkürler! 💎')}</div>`;
 
   const p = D.bahce?.parseller || {};
   const olgun = Object.values(p).filter((x) => parselDurumu(x).olgun).length;
   const ekili = Object.values(p).filter((x) => x.durum === 'ekili').length;
-  $('#tarla-ozet').textContent = olgun ? `${olgun} parselde hasat zamanı! 🍓` : ekili ? `${ekili} bitkin büyüyor · ${bicim(u.tohum)} tohum` : `${bicim(u.tohum)} tohumun var, hemen ek!`;
-
-  const toplam = sayi(u.toplamKazanilanAlisveris);
-  const oran = sonraki ? Math.min(100, ((toplam - mevcut.minPuan) / Math.max(1, sonraki.minPuan - mevcut.minPuan)) * 100) : 100;
-  $('#seviye-kart').innerHTML = `
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
-      <strong style="font-family:var(--baslik);font-size:21px">${g(mevcut.isim)}</strong>
-      <span class="puan-etiket">${sayi(mevcut.puanCarpani, 1) > 1 ? '×' + sayi(mevcut.puanCarpani) + ' puan' : ''}</span>
-    </div>
-    <div class="ilerleme altin"><i style="width:${oran}%"></i></div>
-    <div class="alt-yazi" style="margin-top:8px">${sonraki ? `${g(sonraki.isim)} seviyesine <b>${bicim(sonraki.minPuan - toplam)}</b> alışveriş puanı kaldı.` : 'En yüksek seviyedesin, teşekkürler! 💎'}</div>`;
+  $('#tarla-ozet').textContent = olgun ? `${olgun} parselde hasat zamanı! 🍓` : ekili ? `${ekili} bitkin büyüyor · ${bicim(u.tohum)} tohumun var` : `${bicim(u.tohum)} tohumun var, hemen ek!`;
 }
 
 const KAMPANYA_EMO = { kupon: '🎟️', sayac: '🧇', bilgi: '✨' };
@@ -496,9 +505,8 @@ function kampanyalariCiz() {
   $('#vitrin').innerHTML = (vitrin.length ? vitrin : liste.slice(0, 1)).map(([id, k], i) => kampanyaKarti(id, k, i)).join('') ||
     `<div class="kampanya" style="flex-basis:100%"><div class="bos-durum"><span class="emo">🌸</span>Yakında yeni kampanyalar burada!</div></div>`;
   const kalan = vitrin.length ? digerleri : liste.slice(1);
-  $('#kampanya-liste').innerHTML = kalan.length
-    ? `<div class="serit">${kalan.map(([id, k], i) => kampanyaKarti(id, k, i + 1)).join('')}</div>`
-    : '<div class="alt-yazi">Şu an başka kampanya yok.</div>';
+  $('#kampanya-baslik').classList.toggle('gizli', !kalan.length);
+  $('#kampanya-liste').innerHTML = kalan.length ? `<div class="serit">${kalan.map(([id, k], i) => kampanyaKarti(id, k, i + 1)).join('')}</div>` : '';
 }
 
 document.addEventListener('click', (e) => {
@@ -583,7 +591,7 @@ function bahceCiz() {
   parselPaneliCiz();
   const aralikMetni = sayi(b.sulamaAraligiSaat, 4) > 0 ? ` (her sulama arasında en az ${sureMetni(sayi(b.sulamaAraligiSaat, 4))})` : '';
   $('#bahce-kurallar').innerHTML = `<b>Nasıl oynanır?</b> Tohumu ek, bitkini <b>${sayi(b.gerekenSulama, 3)} kez</b> sula${aralikMetni}.
-    Yaklaşık <b>${sureMetni(Math.max(1 / 60, sayi(b.buyumeSuresiSaat, 24)))}</b> sonra çileklerin olgunlaşır; her hasat <b>${sayi(b.hasatPuani, 60)} oyun puanı</b>.
+    Yaklaşık <b>${sureMetni(Math.max(1 / 60, sayi(b.buyumeSuresiSaat, 24)))}</b> sonra çileklerin olgunlaşır; her hasat <b>${sayi(b.hasatPuani, 60)} tarla puanı</b>.
     Her alışverişinde <b>${sayi(b.alisverisBasinaTohum, 1)} tohum</b> kazanırsın. Günlük sulama hakkın: ${sayi(b.gunlukSulamaHakki, 6)}.`;
 }
 
@@ -597,7 +605,7 @@ function parselPaneliCiz() {
   const gereken = sayi(A().bahce?.gerekenSulama, 3);
   let bilgi = '', eylem = '';
   if (d.asama === 'bos') {
-    bilgi = sayi(D.uye.tohum) > 0 ? 'Bu parsel boş. Bir tohum ekelim mi?' : 'Tohumun kalmadı. Alışveriş yaparak, çarktan ya da oyun puanıyla tohum kazanabilirsin.';
+    bilgi = sayi(D.uye.tohum) > 0 ? 'Bu parsel boş. Bir tohum ekelim mi?' : 'Tohumun kalmadı. Alışveriş yaparak, çarktan ya da tarla puanıyla tohum kazanabilirsin.';
     eylem = `<button class="btn mint" data-bahce="ek" ${sayi(D.uye.tohum) > 0 ? '' : 'disabled'}>🌰 Tohum ek</button>`;
   } else if (d.olgun) {
     bilgi = 'Çileklerin kıpkırmızı ve hazır! 🍓';
@@ -645,7 +653,7 @@ async function bahceEylem(tur, parselEl, btn) {
     } else if (tur === 'hasat') {
       konfeti(24);
       ucanPuan(`+${sonuc.puan}`, r ? r.left + r.width / 2 : undefined, r ? r.top : undefined);
-      toast(sonuc.puan > 0 ? `Harika hasat! +${sonuc.puan} oyun puanı 🍓` : 'Hasat edildi! Bugünkü puan sınırına ulaştın, yarın yine kazanırsın 🍓', 'basari');
+      toast(sonuc.puan > 0 ? `Harika hasat! +${sonuc.puan} tarla puanı 🍓` : 'Hasat edildi! Bugünkü puan sınırına ulaştın, yarın yine kazanırsın 🍓', 'basari');
     } else if (tur === 'ek') {
       toast('Tohum ekildi 🌱 Sulamayı unutma!', 'basari');
     }
@@ -655,7 +663,7 @@ async function bahceEylem(tur, parselEl, btn) {
 $('#tohum-al').onclick = () => {
   const fiyat = sayi(A().bahce?.tohumFiyatiOyunPuani);
   const govde = modalAc('Tohum al', `
-    <p class="alt-yazi">Her tohum <b>${bicim(fiyat)} oyun puanı</b>. Oyun puanın: <b>${bicim(D.uye.oyunPuani)}</b></p>
+    <p class="alt-yazi">Her tohum <b>${bicim(fiyat)} tarla puanı</b>. Tarla puanın: <b>${bicim(D.uye.oyunPuani)}</b></p>
     <div class="ikili" style="margin:14px 0">
       ${[1, 3, 5, 10].map((n) => `<button class="btn ikincil" data-tohum-adet="${n}" ${n * fiyat > sayi(D.uye.oyunPuani) ? 'disabled' : ''}>${n} tohum · ${bicim(n * fiyat)}</button>`).join('')}
     </div>`);
@@ -672,253 +680,6 @@ $('#tohum-al').onclick = () => {
 
 setInterval(() => { if ($('#ekran-bahce').classList.contains('aktif')) bahceCiz(); }, 30000);
 
-// ---------------- Mini oyunlar ----------------
-const OYUN_TANIM = {
-  cark: { emo: '🎡', alt: 'Günde 1 çevirme hakkı', genis: true },
-  kutu: { emo: '🎁', alt: 'Her gün yeni sürpriz' },
-  hafiza: { emo: '🧇', alt: 'Eşleri bul' },
-  toplama: { emo: '🧺', alt: '30 saniye, kaç çilek?' },
-  eslestirme: { emo: '🍓', alt: 'Hızlı ol, doğruyu seç' },
-};
-
-function oyunlariCiz() {
-  if (!D.uye || !D.ayarlar) return;
-  const o = A().oyunlar || {};
-  const bg = D.gunluk?.[bugun()] || {};
-  const toplam = sayi(bg.oyun?.toplam);
-  $('#oyun-limit-yazi').textContent = `Bugün oyunlardan ${bicim(toplam)} / ${bicim(o.gunlukToplamLimit || 0)} puan kazandın. Çark ve kutu bu limite dahil değil.${sayi(bg.kazanc) >= sayi(o.gunlukKazancTavani, 800) ? ' Bugünkü toplam puan sınırına ulaştın, yarın yine kazanırsın!' : ''}`;
-  $('#oyun-grid').innerHTML = Object.entries(OYUN_TANIM).filter(([id]) => o[id]?.aktif !== false && o[id]).map(([id, t]) => {
-    const kullanildi = (id === 'cark' || id === 'kutu') && bg[id];
-    const alt = kullanildi ? 'Yarın tekrar gel ✓' : (['hafiza', 'toplama', 'eslestirme'].includes(id) ? `Bugün ${bicim(sayi(bg.oyun?.[id]))}/${bicim(o[id].gunlukLimit)} puan` : t.alt);
-    return `<button class="oyun-kart ${t.genis ? 'genis' : ''} ${kullanildi ? 'kullanildi' : ''}" data-oyun="${id}">
-      <span class="emo">${t.emo}</span><div><strong>${g(o[id].isim)}</strong><span>${alt}</span></div></button>`;
-  }).join('') || '<div class="bos-durum" style="grid-column:1/-1"><span class="emo">🎮</span>Oyunlar yakında açılacak.</div>';
-}
-
-document.addEventListener('click', (e) => {
-  const b = e.target.closest('[data-oyun]');
-  if (!b) return;
-  const id = b.dataset.oyun;
-  ({ cark: carkAc, kutu: kutuAc, hafiza: () => skorluOyun('hafiza'), toplama: () => skorluOyun('toplama'), eslestirme: () => skorluOyun('eslestirme') })[id]?.();
-});
-
-// Şans çarkı
-function carkAc() {
-  const c = A().oyunlar?.cark;
-  const dilimler = Object.entries(c?.dilimler || {}).filter(([, d]) => sayi(d.agirlik) > 0);
-  if (!dilimler.length) { toast('Çark henüz ayarlanmadı.'); return; }
-  const n = dilimler.length, aci = 360 / n;
-  const renkler = ['#f7dfe4', '#cfeadd', '#f3e7d8', '#efc3cd', '#e9d3a1', '#bfe3d0'];
-  const dilimSvg = dilimler.map(([, d], i) => {
-    const a0 = ((i * aci - 90) * Math.PI) / 180, a1 = (((i + 1) * aci - 90) * Math.PI) / 180;
-    const x0 = 100 + 96 * Math.cos(a0), y0 = 100 + 96 * Math.sin(a0), x1 = 100 + 96 * Math.cos(a1), y1 = 100 + 96 * Math.sin(a1);
-    const orta = i * aci + aci / 2;
-    return `<path d="M100 100 L${x0} ${y0} A96 96 0 ${aci > 180 ? 1 : 0} 1 ${x1} ${y1}z" fill="${renkler[i % renkler.length]}" stroke="#fff" stroke-width="2"/>
-      <text x="100" y="30" transform="rotate(${orta} 100 100)" text-anchor="middle" font-size="11" font-weight="700" fill="#3f2630" font-family="DM Sans">${g(d.etiket)}</text>`;
-  }).join('');
-  const kullanildi = D.gunluk?.[bugun()]?.cark;
-  const govde = modalAc(c.isim || 'Şans Çarkı', `
-    <div class="kurallar"><b>Kural:</b> Her gün 1 kez çevirebilirsin. Çıkan oyun puanı veya tohum anında hesabına eklenir.</div>
-    <div class="cark-kap"><div class="cark-ok"></div><svg viewBox="0 0 200 200" id="cark-svg">${dilimSvg}<circle cx="100" cy="100" r="14" fill="#fff" stroke="#c9a45c" stroke-width="3"/><text x="100" y="105" text-anchor="middle" font-size="13">🍓</text></svg></div>
-    <div id="cark-sonuc"></div>
-    <button class="btn tam" id="cark-cevir" ${kullanildi ? 'disabled' : ''}>${kullanildi ? 'Bugünkü hakkını kullandın' : 'Çevir!'}</button>`);
-  govde.querySelector('#cark-cevir').onclick = (ev) => islem(ev.currentTarget, async () => {
-    const r = await cagir('carkCevir');
-    const idx = dilimler.findIndex(([id]) => id === r.id);
-    const hedef = 360 * 6 + (360 - (idx * aci + aci / 2));
-    govde.querySelector('#cark-svg').style.transform = `rotate(${hedef}deg)`;
-    ev.currentTarget.disabled = true;
-    setTimeout(() => {
-      govde.querySelector('#cark-sonuc').innerHTML = sonucHtml(r.tur === 'bos' ? '🍀' : r.tur === 'tohum' ? '🌰' : '✨', r.tur === 'bos' ? 'Bu sefer olmadı' : r.etiket, r.tur === 'bos' ? 'Yarın şansını tekrar dene!' : 'Hesabına eklendi.');
-      if (r.tur !== 'bos') konfeti(20);
-      ev.currentTarget.textContent = 'Yarın tekrar gel';
-    }, 4300);
-  });
-}
-
-function sonucHtml(emo, baslik, alt) {
-  return `<div class="sonuc"><div class="buyuk-emo">${emo}</div><h4>${g(baslik)}</h4><p>${g(alt)}</p></div>`;
-}
-
-// Sürpriz kutu
-function kutuAc() {
-  const k = A().oyunlar?.kutu;
-  const kullanildi = D.gunluk?.[bugun()]?.kutu;
-  const govde = modalAc(k?.isim || 'Sürpriz Kutu', `
-    <div class="kurallar"><b>Kural:</b> Her gün bir kutu açabilirsin. İçinden oyun puanı ya da tohum çıkar.</div>
-    <div class="kutu ${kullanildi ? '' : 'sallaniyor'}" id="kutu">${kullanildi ? '📭' : '🎁'}</div>
-    <div id="kutu-sonuc">${kullanildi ? sonucHtml('⏳', 'Bugünkü kutunu açtın', 'Yarın yeni bir sürpriz seni bekliyor.') : '<p class="alt-yazi" style="text-align:center">Açmak için kutuya dokun!</p>'}</div>`);
-  if (kullanildi) return;
-  let acildi = false;
-  govde.querySelector('#kutu').onclick = async (ev) => {
-    if (acildi) return;
-    acildi = true;
-    try {
-      const r = await cagir('kutuAc');
-      ev.target.classList.remove('sallaniyor');
-      ev.target.textContent = '🎉';
-      govde.querySelector('#kutu-sonuc').innerHTML = sonucHtml(r.tur === 'tohum' ? '🌰' : '✨', r.etiket, 'Hesabına eklendi!');
-      konfeti(26);
-    } catch (e) { acildi = false; toast(e.message, 'hata'); }
-  };
-}
-
-// Skorlu oyunlar: başlangıç ekranı → oyun → sonuç
-const OYUN_KURAL = {
-  hafiza: 'Kartları çevir, aynı tatlıları eşleştir. <b>Ne kadar az hamlede</b> bitirirsen o kadar çok puan!',
-  toplama: 'Sepeti parmağınla kaydır. 🍓 <b>+2</b>, altın 🌟 <b>+5</b>, taş 🪨 <b>-3</b>. Süre 30 saniye.',
-  eslestirme: 'Üstte gösterilen tatlının <b>aynısına</b> dokun. Doğru <b>+6</b>, yanlış <b>-4</b>. Süre 30 saniye.',
-};
-
-function skorluOyun(id) {
-  const o = A().oyunlar?.[id];
-  const bg = D.gunluk?.[bugun()]?.oyun || {};
-  const kalan = Math.max(0, Math.min(sayi(o.gunlukLimit) - sayi(bg[id]), sayi(A().oyunlar?.gunlukToplamLimit) - sayi(bg.toplam)));
-  const govde = modalAc(o.isim, `
-    <div class="kurallar">${OYUN_KURAL[id]}<br><br>Oyun başına en fazla <b>${bicim(o.oyunBasiMax)}</b> puan. Bugün bu oyundan kazanabileceğin: <b>${bicim(kalan)}</b> puan.</div>
-    <div id="oyun-alan" style="text-align:center;font-size:72px;margin:20px 0">${OYUN_TANIM[id].emo}</div>
-    <button class="btn tam" id="oyun-basla">Başla</button>`, { kapaninca: () => { oyunTemizle?.(); oyunTemizle = null; } });
-  govde.querySelector('#oyun-basla').onclick = (ev) => islem(ev.currentTarget, async () => {
-    const { oturumId } = await cagir('oyunBaslat', { oyun: id });
-    ev.currentTarget.remove();
-    const bitir = async (skor) => {
-      const alan = govde.querySelector('#oyun-alan');
-      if (!alan) return;
-      alan.innerHTML = '<div class="alt-yazi">Skor gönderiliyor…</div>';
-      try {
-        const r = await cagir('oyunBitir', { oturumId, skor });
-        alan.innerHTML = sonucHtml(r.kazanilan > 0 ? '🏆' : '🍓', `Skor: ${skor}`, r.kazanilan > 0 ? `+${r.kazanilan} oyun puanı kazandın!` : (r.mesaj || 'Bu sefer puan çıkmadı.'))
-          + `<button class="btn tam" id="tekrar">Tekrar oyna</button>`;
-        if (r.kazanilan > 0) konfeti(18);
-        alan.querySelector('#tekrar').onclick = () => skorluOyun(id);
-      } catch (e) { alan.innerHTML = sonucHtml('😕', 'Skor kaydedilemedi', e.message); }
-    };
-    const alan = govde.querySelector('#oyun-alan');
-    alan.style.fontSize = '';
-    alan.style.margin = '0';
-    ({ hafiza: hafizaOyunu, toplama: toplamaOyunu, eslestirme: eslestirmeOyunu })[id](alan, bitir);
-  });
-}
-
-let oyunTemizle = null;
-
-function karistir(dizi) {
-  for (let i = dizi.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [dizi[i], dizi[j]] = [dizi[j], dizi[i]]; }
-  return dizi;
-}
-
-function hafizaOyunu(alan, bitir) {
-  const simgeler = ['🧇', '🍓', '🍪', '🥐', '🍫', '🍨'];
-  const kartlar = karistir([...simgeler, ...simgeler]);
-  let acik = [], bulunan = 0, hamle = 0, kilit = false;
-  alan.innerHTML = `<div class="oyun-bilgi"><span>Hamle <b id="hm">0</b></span><span>Bulunan <b id="bl">0</b>/6</span></div><div class="hafiza-grid">${kartlar.map((s, i) => `<button class="kartcik" data-i="${i}"><span class="yuz arka"></span><span class="yuz on">${s}</span></button>`).join('')}</div>`;
-  alan.querySelector('.hafiza-grid').onclick = (e) => {
-    const k = e.target.closest('.kartcik');
-    if (!k || kilit || k.classList.contains('acik') || k.classList.contains('bulundu')) return;
-    k.classList.add('acik');
-    acik.push(k);
-    if (acik.length < 2) return;
-    hamle++;
-    alan.querySelector('#hm').textContent = hamle;
-    const [a, b] = acik;
-    acik = [];
-    if (kartlar[a.dataset.i] === kartlar[b.dataset.i]) {
-      a.classList.add('bulundu'); b.classList.add('bulundu');
-      bulunan++;
-      alan.querySelector('#bl').textContent = bulunan;
-      if (bulunan === 6) setTimeout(() => bitir(Math.max(10, 100 - Math.max(0, hamle - 6) * 6)), 600);
-    } else {
-      kilit = true;
-      setTimeout(() => { a.classList.remove('acik'); b.classList.remove('acik'); kilit = false; }, 750);
-    }
-  };
-}
-
-function eslestirmeOyunu(alan, bitir) {
-  const simgeler = ['🧇', '🍓', '🍪', '🥐', '🍫', '🍨', '🍰', '☕'];
-  let skor = 0, kalan = 30, hedef, aktif = true;
-  alan.innerHTML = `<div class="oyun-bilgi"><span>Süre <b id="sr">30</b></span><span>Skor <b id="sk">0</b></span></div><div class="esles-hedef">Bunu bul:<span id="hd"></span></div><div class="esles-grid" id="eg"></div>`;
-  const yeniTur = () => {
-    hedef = simgeler[Math.floor(Math.random() * simgeler.length)];
-    const hedefSayisi = 3 + Math.floor(Math.random() * 3);
-    const digerleri = simgeler.filter((s) => s !== hedef);
-    const hucreler = karistir([...Array(hedefSayisi).fill(hedef), ...Array.from({ length: 16 - hedefSayisi }, () => digerleri[Math.floor(Math.random() * digerleri.length)])]);
-    alan.querySelector('#hd').textContent = hedef;
-    alan.querySelector('#eg').innerHTML = hucreler.map((s) => `<button data-s="${s}">${s}</button>`).join('');
-  };
-  alan.querySelector('#eg').onclick = (e) => {
-    const b = e.target.closest('button');
-    if (!b || !aktif || b.disabled) return;
-    b.disabled = true;
-    if (b.dataset.s === hedef) {
-      skor += 6; b.classList.add('dogru');
-      if (![...alan.querySelectorAll('#eg button')].some((x) => x.dataset.s === hedef && !x.disabled)) setTimeout(yeniTur, 200);
-    } else { skor = Math.max(0, skor - 4); b.classList.add('yanlis'); }
-    alan.querySelector('#sk').textContent = skor;
-  };
-  yeniTur();
-  const zaman = setInterval(() => {
-    kalan--;
-    const sr = alan.querySelector('#sr');
-    if (sr) sr.textContent = kalan;
-    if (kalan <= 0) { clearInterval(zaman); aktif = false; bitir(Math.min(100, skor)); }
-  }, 1000);
-  oyunTemizle = () => clearInterval(zaman);
-}
-
-function toplamaOyunu(alan, bitir) {
-  alan.innerHTML = `<div class="oyun-bilgi"><span>Süre <b id="sr">30</b></span><span>Skor <b id="sk">0</b></span></div><div class="toplama-alan"><canvas></canvas></div>`;
-  const kap = alan.querySelector('.toplama-alan');
-  const cv = kap.querySelector('canvas');
-  const ctx = cv.getContext('2d');
-  const dpr = devicePixelRatio || 1;
-  const W = kap.clientWidth, H = kap.clientHeight;
-  cv.width = W * dpr; cv.height = H * dpr; ctx.scale(dpr, dpr);
-  let sepetX = W / 2, skor = 0, nesneler = [], bitti = false, son = performance.now(), uretim = 0;
-  const bas = performance.now();
-  const sepetG = Math.min(90, W * 0.26);
-  const tasi = (e) => { const r = cv.getBoundingClientRect(); sepetX = Math.max(sepetG / 2, Math.min(W - sepetG / 2, (e.touches ? e.touches[0].clientX : e.clientX) - r.left)); };
-  cv.addEventListener('pointermove', tasi);
-  cv.addEventListener('pointerdown', tasi);
-  cv.addEventListener('touchmove', (e) => { e.preventDefault(); tasi(e); }, { passive: false });
-  let kare;
-  const dongu = (t) => {
-    const dt = Math.min(50, t - son); son = t;
-    const gecen = (t - bas) / 1000;
-    const kalan = Math.max(0, 30 - gecen);
-    const sr = alan.querySelector('#sr');
-    if (sr) sr.textContent = Math.ceil(kalan);
-    uretim += dt;
-    const aralik = Math.max(260, 650 - gecen * 12);
-    if (uretim > aralik) {
-      uretim = 0;
-      const r = Math.random();
-      nesneler.push({ x: 20 + Math.random() * (W - 40), y: -20, v: 0.14 + Math.random() * 0.08 + gecen * 0.006, tur: r < 0.12 ? 'altin' : r < 0.3 ? 'tas' : 'cilek' });
-    }
-    ctx.clearRect(0, 0, W, H);
-    ctx.font = '28px serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    const sepetY = H - 34;
-    nesneler = nesneler.filter((n) => {
-      n.y += n.v * dt;
-      if (n.y > sepetY - 18 && n.y < sepetY + 12 && Math.abs(n.x - sepetX) < sepetG / 2) {
-        skor = Math.max(0, skor + (n.tur === 'altin' ? 5 : n.tur === 'tas' ? -3 : 2));
-        const sk = alan.querySelector('#sk'); if (sk) sk.textContent = skor;
-        if (navigator.vibrate && n.tur === 'tas') navigator.vibrate(40);
-        return false;
-      }
-      if (n.y > H + 30) return false;
-      ctx.fillText(n.tur === 'altin' ? '🌟' : n.tur === 'tas' ? '🪨' : '🍓', n.x, n.y);
-      return true;
-    });
-    ctx.font = '46px serif';
-    ctx.fillText('🧺', sepetX, sepetY);
-    if (kalan <= 0) { bitti = true; bitir(Math.min(200, skor)); return; }
-    kare = requestAnimationFrame(dongu);
-  };
-  kare = requestAnimationFrame(dongu);
-  oyunTemizle = () => { if (!bitti) cancelAnimationFrame(kare); };
-}
-
 // ---------------- Ödüller ----------------
 function odulSekme(sekme) {
   $$('#odul-sekmeler button').forEach((b) => b.classList.toggle('aktif', b.dataset.sekme === sekme));
@@ -934,7 +695,7 @@ function magazaCiz() {
   $('#sekme-magaza').innerHTML = `
     <div class="kart" style="display:flex;justify-content:space-around;text-align:center;margin-bottom:12px">
       <div><div class="alt-yazi">Alışveriş puanı</div><strong style="font-family:var(--baslik);font-size:26px">${bicim(D.uye.alisverisPuani)}</strong></div>
-      <div><div class="alt-yazi">Oyun puanı</div><strong style="font-family:var(--baslik);font-size:26px">${bicim(D.uye.oyunPuani)}</strong></div>
+      <div><div class="alt-yazi">Tarla puanı</div><strong style="font-family:var(--baslik);font-size:26px">${bicim(D.uye.oyunPuani)}</strong></div>
     </div>` + (liste.length ? liste.map(([id, o]) => {
     const hesap = o.puanTuru === 'oyun' ? 'oyunPuani' : 'alisverisPuani';
     const yeter = sayi(D.uye[hesap]) >= sayi(o.puan);
@@ -990,7 +751,7 @@ document.addEventListener('click', (e) => {
 function gecmisCiz() {
   const liste = Object.values(D.hareketler).filter((h) => h.hesap !== 'tohum').sort((a, b) => b.zaman - a.zaman);
   $('#sekme-gecmis').innerHTML = `<div class="kart">${liste.length ? liste.map((h) => `
-    <div class="gecmis-satir"><div>${g(h.aciklama || h.tur)}<small>${saatTarih(h.zaman)} · ${h.hesap === 'oyun' ? 'Oyun puanı' : 'Alışveriş puanı'}</small></div>
+    <div class="gecmis-satir"><div>${g(h.aciklama || h.tur)}<small>${saatTarih(h.zaman)} · ${h.hesap === 'oyun' ? 'Tarla puanı' : 'Alışveriş puanı'}</small></div>
     <div class="${h.miktar > 0 ? 'art' : 'eks'}">${h.miktar > 0 ? '+' : ''}${bicim(h.miktar)}</div></div>`).join('') : '<div class="bos-durum"><span class="emo">📜</span>Henüz bir hareket yok.</div>'}</div>`;
 }
 

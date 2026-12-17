@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Bella Club — Bellacone</title>
 <meta name="description" content="Bellacone'un üyelik ve oyun kulübü. Her alışverişte bir mutluluk, her hasatta bir ödül!">
-<meta name="theme-color" content="#f7dfe4">
+<meta name="theme-color" content="#1d0913">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Bella Club">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="ikon-192.png" type="image/png">
@@ -24,7 +24,7 @@
 <div class="acilis" id="acilis"><div class="cilek-zipla">🍓</div></div>
 
 <!-- ============ GİRİŞ ============ -->
-<section class="karsilama gizli" id="giris-ekrani">
+<section class="sahne gizli" id="giris-ekrani">
   <!-- Karşılama: tanıtım + avantajlar (admin ayarlarından) + uygulamayı yükle -->
   <div class="k-ic" id="karsilama-gorunum">
     <div class="k-logo"><img src="ikon-192.png" alt="Bellacone"></div>
@@ -102,10 +102,7 @@
 <!-- ============ UYGULAMA ============ -->
 <div class="uygulama gizli" id="uygulama">
   <header class="ust-bar">
-    <div class="logo">
-      <img src="ikon-192.png" alt="">
-      <div class="logo-yazi">Bella Club<small>by Bellacone</small></div>
-    </div>
+    <div class="logo-halka"><img src="ikon-192.png" alt="Bellacone"></div>
     <button class="ikon-btn" id="bildirim-btn" aria-label="Bildirimler">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
       <span class="rozet-nokta gizli" id="bildirim-nokta"></span>
@@ -115,39 +112,60 @@
   <!-- ANA SAYFA -->
   <main class="ekran aktif" id="ekran-ana">
     <div class="yukle-bant gizli" id="yukle-bant"><span class="ik">📲</span><div><b>Bella Club'ı telefonuna ekle</b>Tek dokunuşla aç, ödüllerini kaçırma.</div><button class="btn kucuk" id="bant-yukle">Ekle</button><button class="kapat" id="bant-kapat" aria-label="Kapat">×</button></div>
-    <div class="karsilama">
-      <button class="qr-mini" id="qr-ac" aria-label="Üyelik kartımı göster">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3"/></svg>
-        KARTIM
-      </button>
-      <div class="merhaba" id="selam">Merhaba</div>
-      <div class="isim" id="uye-ad">—</div>
-      <span class="seviye-rozet" id="seviye-rozet">✦ Bella Pink</span>
-      <div class="bakiyeler">
-        <div class="bakiye"><div class="etiket">Alışveriş puanı</div><div class="deger" id="b-alisveris">0</div></div>
-        <div class="bakiye"><div class="etiket">Oyun puanı</div><div class="deger" id="b-oyun">0</div></div>
-      </div>
+    <div class="ana-ust">
+      <h1 class="selam-baslik"><span id="selam">Merhaba</span>, <span id="uye-ad">—</span></h1>
+      <p class="selam-alt" id="selam-alt">Her alışverişte bir mutluluk.</p>
     </div>
 
-    <div class="hizli">
-      <button data-git="oduller" data-sekme="kuponlar"><span class="emo">🎟️</span>Kuponlarım<span class="sayi" id="h-kupon">0 aktif</span></button>
-      <button data-git="oduller" data-sekme="magaza"><span class="emo">🎁</span>Ödüller<span class="sayi">Puanını harca</span></button>
-      <button data-git="profil" data-kaydir="davet"><span class="emo">💌</span>Davet et<span class="sayi">Bonus kazan</span></button>
-    </div>
-
-    <button class="tarla-buton" data-git="bahce">
-      <span class="emo">🌱</span>
-      <div><strong>Çilek Tarlam</strong><span id="tarla-ozet">Bahçeni ziyaret et</span></div>
+    <button class="puan-kart" data-git="oduller" data-sekme="magaza">
+      <span class="puan-coin"><span>🍓</span></span>
+      <span class="puan-bilgi"><b id="b-alisveris">0</b><span id="puan-hedef">Alışveriş puanı</span></span>
+      <svg class="ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>
     </button>
+
+    <div class="mini-bakiye">
+      <button data-git="bahce"><span>🌱 Tarla puanı</span><b id="b-oyun">0</b></button>
+      <button data-git="oduller" data-sekme="kuponlar"><span>🎟️ Kuponlarım</span><b id="h-kupon">0</b></button>
+    </div>
+
+    <div class="ilerleme-kart" id="seviye-kart"></div>
+
+    <div class="tarla-kart">
+      <div class="tarla-yazi">
+        <h3>Çilek Tarlası</h3>
+        <p id="tarla-ozet">Bahçeni ziyaret et</p>
+        <button class="altin-btn" data-git="bahce">Tarlaya git <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+      </div>
+      <svg class="tarla-cizim" viewBox="0 0 160 160" aria-hidden="true">
+        <path d="M20 150 C60 120 90 100 150 40" stroke="#6b3a2a" stroke-width="5" fill="none" stroke-linecap="round"/>
+        <path d="M70 112c-22-2-40 10-50 26 22 4 40-6 50-26z" fill="#2f7a55"/>
+        <path d="M104 80c-4-22 6-42 22-54 6 22-2 42-22 54z" fill="#3d9a6b"/>
+        <path d="M122 60c20-8 36-2 34 4-12 10-24 10-34-4z" fill="#2f7a55"/>
+        <path d="M86 96c18-14 40-14 52-4-18 14-38 14-52 4z" fill="#3d9a6b"/>
+        <g>
+          <path d="M60 128c-10 0-16 8-14 16 2 9 10 14 14 16 4-2 12-7 14-16 2-8-4-16-14-16z" fill="#e0315f"/>
+          <path d="M53 124l7 5 7-5-3 7h-8z" fill="#3d9a6b"/>
+          <path d="M110 92c-9 0-14 7-12 14 2 8 9 12 12 14 3-2 10-6 12-14 2-7-3-14-12-14z" fill="#e0315f"/>
+          <path d="M104 88l6 4 6-4-2 6h-8z" fill="#3d9a6b"/>
+          <path d="M138 48c-7 0-11 5-10 11 2 6 7 10 10 11 3-1 8-5 10-11 1-6-3-11-10-11z" fill="#c8264f"/>
+          <circle cx="56" cy="138" r="1.3" fill="#ffd9a0"/><circle cx="64" cy="142" r="1.3" fill="#ffd9a0"/><circle cx="60" cy="150" r="1.3" fill="#ffd9a0"/>
+          <circle cx="107" cy="101" r="1.2" fill="#ffd9a0"/><circle cx="114" cy="106" r="1.2" fill="#ffd9a0"/>
+        </g>
+      </svg>
+    </div>
+
+    <button class="kart-goster" id="qr-ac">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3"/></svg>
+      Üye kartımı göster
+    </button>
+    <button class="davet-satir" data-git="profil" data-kaydir="davet"><span>💌</span><span>Arkadaşını davet et, ikiniz de puan kazanın</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></button>
 
     <h2 class="bolum">Günün kampanyası</h2>
     <div class="serit" id="vitrin"></div>
 
-    <h2 class="bolum">Kampanyalar & fırsatlar</h2>
+    <h2 class="bolum" id="kampanya-baslik">Kampanyalar & fırsatlar</h2>
     <div id="kampanya-liste"></div>
 
-    <h2 class="bolum">Seviyen <button class="link" data-git="profil">Detay</button></h2>
-    <div class="kart" id="seviye-kart"></div>
   </main>
 
   <!-- BAHÇE -->
@@ -169,13 +187,6 @@
       <div class="alt-yazi">Bir parsele dokun: boşsa tohum ek, ekiliyse sula, olgunlaşınca hasat et!</div>
     </div>
     <div class="kurallar" id="bahce-kurallar"></div>
-  </main>
-
-  <!-- MİNİ OYUNLAR -->
-  <main class="ekran" id="ekran-oyunlar">
-    <h2 class="bolum" style="margin-top:8px">Mini oyunlar</h2>
-    <p class="alt-yazi" style="margin-top:-4px" id="oyun-limit-yazi">Oyna, oyun puanı kazan, ödüllere dönüştür.</p>
-    <div class="oyun-grid" id="oyun-grid"></div>
   </main>
 
   <!-- ÖDÜLLER -->
@@ -226,10 +237,9 @@
 
 <nav class="alt-nav gizli" id="alt-nav">
   <button data-git="ana" class="aktif"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>Ana Sayfa</button>
-  <button data-git="bahce" class="orta"><span class="tarla-ikon">🍓</span>Çilek Tarlam</button>
-  <button data-git="oyunlar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="12" rx="5"/><path d="M7 11v4M5 13h4M15.5 12h.01M18 14h.01"/></svg>Mini Oyunlar</button>
+  <button data-git="bahce"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21v-9"/><path d="M12 12c0-4 3-7 7-7 0 4-3 7-7 7z"/><path d="M12 15c0-3-2.5-5.5-6-5.5 0 3 2.5 5.5 6 5.5z"/></svg>Çilek Tarlası</button>
   <button data-git="oduller"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M19 12v8a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-8M7.5 8a2.5 2.5 0 0 1 0-5C10 3 12 8 12 8s2-5 4.5-5a2.5 2.5 0 0 1 0 5"/></svg>Ödüller</button>
-  <button data-git="profil"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Profilim</button>
+  <button data-git="profil"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Hesabım</button>
 </nav>
 
 <!-- Ortak modal -->
