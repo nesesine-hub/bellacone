@@ -459,7 +459,7 @@ function anaCiz() {
   $('#uye-ad').textContent = (u.ad || '').split(' ')[0];
   $('#selam-alt').textContent = A().genel?.slogan || 'Her alışverişte bir mutluluk.';
   const sp = A().siparis || {};
-  const spLink = /^https?:\/\//.test(sp.link || '') ? sp.link : 'https://bellacone.com.tr/menu.html';
+  const spLink = /^https?:\/\//.test(sp.link || '') ? sp.link : 'https://bellacone.com.tr/lezzetler.html';
   $('#siparis-btn').classList.toggle('gizli', sp.aktif === false);
   $('#siparis-btn').href = spLink;
   $('#siparis-baslik').textContent = sp.baslik || 'Eve sipariş ver';

@@ -7,7 +7,7 @@ export const VARSAYILAN_AYARLAR = {
     aktif: true,
     baslik: 'Eve sipariş ver',
     alt: 'Menüden seç, kapına gelsin',
-    link: 'https://bellacone.com.tr/menu.html',
+    link: 'https://bellacone.com.tr/lezzetler.html',
   },
   genel: {
     kulupAdi: 'Bella Club',

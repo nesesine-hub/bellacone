@@ -242,8 +242,8 @@ function urunlerCiz(k) {
   });
   ayarBlogu(k, {
     baslik: '🛵 Eve sipariş butonu', dal: 'siparis',
-    aciklama: 'Bella Club ana sayfasındaki sipariş butonu. Müşteri dokununca bu bağlantı açılır (varsayılan: web sitesindeki menü).',
-    alanlar: [{ a: 'aktif', l: 'Buton görünsün', t: 'onay' }, { a: 'baslik', l: 'Buton yazısı', t: 'metin' }, { a: 'alt', l: 'Alt yazı', t: 'metin' }, { a: 'link', l: 'Bağlantı', t: 'metin', p: 'https://bellacone.com.tr/menu.html', genis: true }],
+    aciklama: 'Bella Club ana sayfasındaki sipariş butonu. Müşteri dokununca bu bağlantı açılır (varsayılan: web sitesindeki Lezzetler sayfası).',
+    alanlar: [{ a: 'aktif', l: 'Buton görünsün', t: 'onay' }, { a: 'baslik', l: 'Buton yazısı', t: 'metin' }, { a: 'alt', l: 'Alt yazı', t: 'metin' }, { a: 'link', l: 'Bağlantı', t: 'metin', p: 'https://bellacone.com.tr/lezzetler.html', genis: true }],
   });
   $('#bc-urun-ekle').onclick = () => $('#bc-urun-tablo tbody, #bc-urun-tablo').insertAdjacentHTML('beforeend', urunSatir(yeniId('urun'), { isim: '', puan: 0, aktif: true, sira: liste.length + 1 }));
   $('#bc-urun-tablo').onclick = (e) => { if (e.target.closest('[data-sil]')) e.target.closest('tr').remove(); };
