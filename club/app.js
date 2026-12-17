@@ -723,7 +723,7 @@ function magazaCiz() {
     const yeter = sayi(D.uye[hesap]) >= sayi(o.puan);
     return `<div class="kart odul">
       <div class="emo">${g(o.emoji || '🎁')}</div>
-      <div class="bilgi"><strong>${g(o.isim)}</strong><span>${g(o.aciklama || '')}</span><div class="puan-etiket">${bicim(o.puan)} ${o.puanTuru === 'oyun' ? 'oyun' : 'alışveriş'} puanı</div></div>
+      <div class="bilgi"><strong>${g(o.isim)}</strong><span>${g(o.aciklama || '')}</span><div class="puan-etiket">${bicim(o.puan)} ${o.puanTuru === 'oyun' ? 'tarla' : 'alışveriş'} puanı</div></div>
       <button class="btn kucuk" data-odul="${g(id)}" ${yeter ? '' : 'disabled'}>Al</button>
     </div>`;
   }).join('') : '<div class="bos-durum"><span class="emo">🎁</span>Ödüller çok yakında burada.</div>');
@@ -736,7 +736,7 @@ document.addEventListener('click', (e) => {
   const govde = modalAc('Ödülü al', `
     <div style="text-align:center;font-size:60px">${g(o.emoji || '🎁')}</div>
     <h3 style="text-align:center;font-family:var(--baslik);font-size:26px;margin:6px 0">${g(o.isim)}</h3>
-    <p class="alt-yazi" style="text-align:center">${bicim(o.puan)} ${o.puanTuru === 'oyun' ? 'oyun' : 'alışveriş'} puanın harcanacak ve bir kupon oluşturulacak. Kupon ${sayi(o.gecerlilikGun, 30)} gün geçerli.</p>
+    <p class="alt-yazi" style="text-align:center">${bicim(o.puan)} ${o.puanTuru === 'oyun' ? 'tarla' : 'alışveriş'} puanın harcanacak ve bir kupon oluşturulacak. Kupon ${sayi(o.gecerlilikGun, 30)} gün geçerli.</p>
     ${o.kosullar ? `<div class="kurallar">${g(o.kosullar)}</div>` : ''}
     <button class="btn tam" id="odul-onay">Onayla</button>`);
   govde.querySelector('#odul-onay').onclick = (ev) => islem(ev.currentTarget, async () => {

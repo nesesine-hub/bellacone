@@ -276,7 +276,7 @@ async function odullerCiz(k) {
   k.innerHTML = `<div class="bc-blok"><h3>Ödül mağazası</h3><p class="aciklama">Müşteriler puanlarını bu ödüllere çevirir; her ödül tek kullanımlık QR kuponu olarak verilir.</p>
     ${liste.length ? liste.map(([id, o]) => `<div class="bc-liste-satir"><div class="emo">${g(o.emoji || '🎁')}</div>
       <div class="bilgi"><b>${g(o.isim)}</b>${o.aktif === false ? '<span class="bc-etiket gri">Pasif</span>' : '<span class="bc-etiket yesil">Aktif</span>'}
-      <small>${bicim(o.puan)} ${o.puanTuru === 'oyun' ? 'oyun' : 'alışveriş'} puanı · ${o.stok === null || o.stok === undefined || o.stok === '' ? 'sınırsız' : `${bicim(sayi(o.stok) - sayi(stok[id]))} / ${bicim(o.stok)} stok kaldı`} · ${sayi(o.gecerlilikGun, 30)} gün geçerli · ${bicim(stok[id])} kez alındı</small></div>
+      <small>${bicim(o.puan)} ${o.puanTuru === 'oyun' ? 'tarla' : 'alışveriş'} puanı · ${o.stok === null || o.stok === undefined || o.stok === '' ? 'sınırsız' : `${bicim(sayi(o.stok) - sayi(stok[id]))} / ${bicim(o.stok)} stok kaldı`} · ${sayi(o.gecerlilikGun, 30)} gün geçerli · ${bicim(stok[id])} kez alındı</small></div>
       <button class="bc-btn ikincil" data-duzenle="${g(id)}">Düzenle</button></div>`).join('') : '<div class="bc-bos">Henüz ödül yok.</div>'}
     <div class="bc-butonlar"><button class="bc-btn" data-duzenle="">+ Yeni ödül</button></div></div><div id="bc-odul-form"></div>`;
   k.onclick = (e) => {

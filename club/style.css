@@ -595,8 +595,7 @@ select.girdi option { color: #320d1e; background: #fff; }
   background: var(--btn-grad); color: var(--btn-metin); box-shadow: 0 14px 30px -14px rgba(var(--altin-rgb), .8);
 }
 :root[data-tema="acik"] .siparis-btn { box-shadow: 0 14px 30px -14px rgba(212, 79, 130, .7); }
-.siparis-ik { flex: 0 0 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; background: rgba(255, 255, 255, .28); }
-.siparis-ik svg { width: 26px; height: 26px; }
+.siparis-ik { flex: 0 0 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; background: rgba(255, 255, 255, .28); font-size: 26px; line-height: 1; }
 .siparis-yazi { flex: 1; display: grid; gap: 2px; }
 .siparis-yazi b { font-size: 17px; }
 .siparis-yazi small { font-size: 13px; opacity: .8; }
