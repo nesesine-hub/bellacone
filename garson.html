@@ -352,6 +352,7 @@
   import { ref, onValue, update, remove, push, set, get } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js';
   // Ortak Firebase bağlantısı (giriş oturumu ile)
   import { app, db } from './club/firebase.js';
+  import { sesAyari, sesiBirKezCal } from './siparis-sesi.js';
 
   // Personel girişi doğrulanana kadar bekle; korumalı veriler yetkili oturumla okunur
   await new Promise((tamam) => (window.__personelHazir ? tamam() : window.addEventListener('personel-hazir', tamam, { once: true })));
@@ -364,36 +365,47 @@
   let currentRaporFiltre = 'gun';
   let isFirstLoad = true;
   let isFirstOnlineLoad = true;
-  let alarmInterval = null;
-  let alarmCtx = null;
+  // Online sipariş sesi — admin → Ayarlar → "Online Sipariş Sesi"nden ayarlanır (ayarlar/siparisSesi)
+  let sesAyar = sesAyari(null);
+  onValue(ref(db, 'ayarlar/siparisSesi'), (snap) => { sesAyar = sesAyari(snap.val()); });
+  let sesCtx = null;
+  let alarmCaliyor = false;
+  let alarmZamanlayici = null;
+  function sesCtxAl() {
+    if (!sesCtx) sesCtx = new (window.AudioContext || window.webkitAudioContext)();
+    return sesCtx;
+  }
+  // Tarayıcılar ekrana dokunulmadan ses çaldırmaz: ilk dokunuşta sesi aç
+  document.addEventListener('pointerdown', () => {
+    try { const c = sesCtxAl(); if (c.state === 'suspended') c.resume(); } catch (e) {}
+    document.getElementById('ses-uyari')?.remove();
+  }, { capture: true });
 
   function simdi() {
     return new Date().toLocaleString('tr-TR', { day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit', second:'2-digit' });
   }
 
   function alarmBaslat() {
-    if (alarmInterval) return;
-    try {
-      alarmCtx = new (window.AudioContext || window.webkitAudioContext)();
-      alarmInterval = setInterval(() => {
-        try {
-          const osc = alarmCtx.createOscillator();
-          const gain = alarmCtx.createGain();
-          osc.connect(gain); gain.connect(alarmCtx.destination);
-          osc.type = 'sine';
-          osc.frequency.setValueAtTime(880, alarmCtx.currentTime);
-          osc.frequency.setValueAtTime(660, alarmCtx.currentTime + 0.2);
-          gain.gain.setValueAtTime(0.5, alarmCtx.currentTime);
-          gain.gain.exponentialRampToValueAtTime(0.001, alarmCtx.currentTime + 0.5);
-          osc.start(); osc.stop(alarmCtx.currentTime + 0.5);
-        } catch(e) {}
-      }, 900);
-    } catch(e) {}
+    if (alarmCaliyor || !sesAyar.aktif) return;
+    alarmCaliyor = true;
+    const cal = () => {
+      if (!alarmCaliyor) return;
+      let sure = 0.5;
+      try {
+        const c = sesCtxAl();
+        if (c.state === 'suspended') c.resume();
+        sure = sesiBirKezCal(c, sesAyar);
+      } catch (e) {}
+      // Tekrar aralığı 0 ise yalnızca bir kez çalar
+      if (sesAyar.aralikSn > 0) alarmZamanlayici = setTimeout(cal, (sure + sesAyar.aralikSn) * 1000);
+    };
+    cal();
   }
 
   window.alarmDurdur = function() {
-    if (alarmInterval) { clearInterval(alarmInterval); alarmInterval = null; }
-    if (alarmCtx) { try { alarmCtx.close(); } catch(e) {} alarmCtx = null; }
+    alarmCaliyor = false;
+    clearTimeout(alarmZamanlayici);
+    alarmZamanlayici = null;
     document.getElementById('alarm-bar')?.remove();
   };
 
@@ -467,7 +479,8 @@
         const bar = document.createElement('div');
         bar.id = 'alarm-bar';
         bar.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:9999;background:#e07040;color:#fff;padding:14px 1.5rem;display:flex;align-items:center;justify-content:space-between;font-weight:600;font-size:14px;animation:pulse 1s infinite;';
-        bar.innerHTML = `<span>🛵 Yeni online sipariş geldi!</span><button onclick="alarmDurdur()" style="background:rgba(255,255,255,0.25);border:none;color:#fff;padding:7px 18px;border-radius:999px;cursor:pointer;font-weight:600;font-size:13px;">Tamam, Gördüm</button>`;
+        const sessiz = sesAyar.aktif && sesCtx && sesCtx.state !== 'running';
+        bar.innerHTML = `<span>🛵 Yeni online sipariş geldi!${sessiz ? ' <span id="ses-uyari" style="font-weight:500;opacity:.9">· 🔇 Ses için ekrana dokunun</span>' : ''}</span><button onclick="alarmDurdur()" style="background:rgba(255,255,255,0.25);border:none;color:#fff;padding:7px 18px;border-radius:999px;cursor:pointer;font-weight:600;font-size:13px;">Tamam, Gördüm</button>`;
         document.body.prepend(bar);
       }
     }

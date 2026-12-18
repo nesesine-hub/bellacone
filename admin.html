@@ -306,6 +306,40 @@
   </div>
 
   <div class="section-card">
+    <div class="section-header"><h2>Online Sipariş Sesi</h2></div>
+    <p style="font-size:13px; color:var(--muted); margin-bottom:1rem;">Web sitesinden sipariş gelince garson ekranında çalan ses. "Tamam, Gördüm"e basılana ya da Online sekmesi açılana kadar tekrar eder. Sesin duyulması için garson ekranındaki cihazın sesi de açık olmalı.</p>
+    <div class="toggle-row">
+      <div>
+        <div class="toggle-label">Sipariş sesi</div>
+        <div class="toggle-sub">Kapatırsanız yalnızca ekranın üstünde uyarı bandı çıkar</div>
+      </div>
+      <label class="toggle-switch">
+        <input type="checkbox" id="ses-aktif" checked>
+        <span class="toggle-slider"></span>
+      </label>
+    </div>
+    <div class="form-row" style="align-items:flex-end; margin-top:1rem;">
+      <div class="form-group">
+        <label>Ses türü</label>
+        <select class="form-input" id="ses-tur"></select>
+      </div>
+      <div class="form-group">
+        <label>Ses seviyesi: <b id="ses-seviye-yazi">70</b>%</label>
+        <input id="ses-seviye" type="range" min="5" max="100" step="5" value="70" style="width:100%;">
+      </div>
+      <div class="form-group">
+        <label>Tekrar aralığı (saniye)</label>
+        <input class="form-input" id="ses-aralik" type="number" min="0" max="60" step="0.5" value="1">
+      </div>
+    </div>
+    <p style="font-size:12px; color:var(--muted); margin-bottom:1rem;">Tekrar aralığı 0 olursa ses yalnızca bir kez çalar.</p>
+    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+      <button class="add-btn" type="button" onclick="sesDene()" style="background:var(--muted);">🔊 Sesi dene</button>
+      <button class="add-btn" type="button" onclick="sesKaydet()">Kaydet</button>
+    </div>
+  </div>
+
+  <div class="section-card">
     <div class="section-header"><h2>Online Sipariş Ayarları</h2></div>
     <p style="font-size:13px; color:var(--muted); margin-bottom:1rem;">Online siparişler için minimum tutar ve teslimat ücreti belirleyin.</p>
     <div class="form-row" style="align-items:flex-end;">
@@ -1924,6 +1958,34 @@
   window.onlineSiparisToggle = async function(acik) {
     await set(ref(db, 'ayarlar/onlineSiparis'), acik);
     showToast(acik ? '✓ Online sipariş aktif' : '✕ Online sipariş pasif');
+  };
+
+  // Online sipariş sesi (garson ekranı okur: ayarlar/siparisSesi)
+  const { SES_TURLERI, sesAyari, sesiDene } = await import('./siparis-sesi.js');
+  const sesTur = document.getElementById('ses-tur');
+  sesTur.innerHTML = SES_TURLERI.map(([d, ad]) => `<option value="${d}">${ad}</option>`).join('');
+  const sesSeviye = document.getElementById('ses-seviye');
+  sesSeviye.oninput = () => { document.getElementById('ses-seviye-yazi').textContent = sesSeviye.value; };
+  const sesFormu = () => sesAyari({
+    aktif: document.getElementById('ses-aktif').checked,
+    tur: sesTur.value,
+    seviye: Number(sesSeviye.value),
+    aralikSn: Number(document.getElementById('ses-aralik').value),
+  });
+  onValue(ref(db, 'ayarlar/siparisSesi'), (snap) => {
+    const a = sesAyari(snap.val());
+    document.getElementById('ses-aktif').checked = a.aktif;
+    sesTur.value = a.tur;
+    sesSeviye.value = a.seviye;
+    document.getElementById('ses-seviye-yazi').textContent = a.seviye;
+    document.getElementById('ses-aralik').value = a.aralikSn;
+  });
+  window.sesDene = () => sesiDene(sesFormu());
+  window.sesKaydet = async () => {
+    try {
+      await set(ref(db, 'ayarlar/siparisSesi'), sesFormu());
+      showToast('✓ Sipariş sesi kaydedildi');
+    } catch (e) { showToast('Kaydedilemedi: ' + e.message); }
   };
 </script>
 <!-- ÇEŞİT DÜZENLE MODALI -->
